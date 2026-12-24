@@ -1,0 +1,37 @@
+XMO-07_V1.0.png
+size: 2048, 2048
+filter: Linear, Linear
+back hair
+bounds: 994, 2, 643, 543
+bottomwear
+bounds: 509, 868, 293, 237
+ears
+bounds: 1696, 868, 137, 48
+eyebrow
+bounds: 190, 1310, 107, 19
+eyelash
+bounds: 1835, 868, 116, 41
+eyewhite
+bounds: 2, 1310, 99, 37
+face
+bounds: 973, 868, 153, 183
+footwear
+bounds: 1128, 868, 327, 178
+front hair
+bounds: 804, 868, 167, 226
+handwear
+bounds: 2, 868, 505, 440
+headwear
+bounds: 1457, 868, 173, 88
+irides
+bounds: 103, 1310, 85, 34
+legwear
+bounds: 719, 2, 273, 586
+mouth
+bounds: 310, 1310, 13, 4
+neck
+bounds: 1632, 868, 62, 80
+nose
+bounds: 299, 1310, 9, 11
+topwear
+bounds: 2, 2, 715, 864
