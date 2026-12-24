@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="AI導覽：以臺北市為範圍，探索歷史、文化、地質與自然知識。">
+<title>AI導覽｜臺北市知識地圖</title>
+
+<!-- 載入 Spine 4.3 Web Player -->
+<link rel="stylesheet" href="https://unpkg.com/@esotericsoftware/spine-player@4.3.2/dist/spine-player.css" />
+<script src="https://unpkg.com/@esotericsoftware/spine-player@4.3.2/dist/iife/spine-player.js"></script>
+
+<style>
+:root{--ink:#203e37;--muted:#71857a;--line:#e4ebe3;--paper:#f7f8f4;--green:#386c58;--pale:#eaf2eb;--gold:#bd8054}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}
+.top{height:70px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 max(4vw,20px);gap:16px;background:#fbfcf9}
+.logo{font-size:22px;font-weight:850;letter-spacing:-1px}
+.logo small{display:block;font-size:9px;letter-spacing:2px;color:#8ca096}
+.local{margin-left:auto;color:var(--green);background:var(--pale);padding:8px 12px;border-radius:30px;font-size:11px;font-weight:700}
+.hero{padding:55px max(6vw,22px) 42px;max-width:1450px;margin:auto}
+.eyebrow{font-size:10px;letter-spacing:2.5px;color:#81978b;font-weight:800}
+.hero h1{font-size:clamp(32px,4vw,50px);letter-spacing:-2px;margin:16px 0 10px;line-height:1.3}
+.hero h1 span{color:#66947b}
+.hero p{font-size:14px;color:var(--muted);line-height:1.9;max-width:680px;margin:0}
+.stats{display:flex;gap:24px;margin-top:23px;font-size:11px;color:#789083}
+.stats b{color:var(--green)}
+main{max-width:1450px;margin:auto;padding:0 max(3vw,16px)}
+.section-head{display:flex;align-items:end;justify-content:space-between;margin:0 0 15px;gap:12px}
+.section-head h2{font-size:23px;margin:5px 0}
+.section-head p{font-size:11px;color:#8b9b90;margin:0 0 5px}
+.kicker{font-size:9px;letter-spacing:2px;color:#92a398;font-weight:800}
+.layout{display:grid;grid-template-columns:245px minmax(350px,1fr) 300px;gap:13px}
+.panel{background:white;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 8px 28px #284d3d0a}
+.filters{padding:19px 16px}
+.panel h3{font-size:13px;margin:0 0 15px}
+.search{width:100%;padding:12px;border:1px solid var(--line);border-radius:7px;background:#fafbf8;font-size:12px}
+.label{font-size:11px;font-weight:800;color:#61796c;margin:20px 0 10px}
+.cats{display:grid;gap:5px}
+.cat{border:1px solid transparent;background:transparent;text-align:left;border-radius:7px;padding:10px;font-size:12px;color:#60796b;display:flex;justify-content:space-between}
+.cat.active{background:#edf5ee;border-color:#dbe9dd;color:#2e6a54;font-weight:800}
+.cat span:first-child{display:flex;gap:9px}
+.filters select{width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;background:#fafbf8;color:#506b5d;font-size:12px}
+.list{margin-top:17px;border-top:1px solid #edf0eb;padding-top:15px}
+.list-head{display:flex;justify-content:space-between;font-size:11px;font-weight:800;margin-bottom:8px}
+.list-head small{font-weight:400;color:#93a499}
+.places{max-height:360px;overflow:auto}
+.place{width:100%;display:flex;gap:9px;align-items:center;padding:9px 7px;border:1px solid transparent;background:white;border-radius:7px;text-align:left}
+.place.active{background:#eef5ef;border-color:#dbe9dd}
+.place .ico{width:30px;height:30px;border-radius:8px;background:#f0f5ef;display:grid;place-items:center}
+.place strong{font-size:11px;display:block}
+.place small{font-size:10px;color:#8da095}
+.map-panel{display:flex;flex-direction:column}
+.maphead{padding:16px 19px;border-bottom:1px solid var(--line);font-size:10px;font-weight:800;letter-spacing:1px;color:#668778;display:flex;justify-content:space-between}
+.mapstage{height:620px;position:relative;background:#eaf2f0;overflow:hidden}
+.mapstage svg{width:100%;height:100%;display:block}
+.mapwater{fill:#eaf2f0}
+.district{fill:#dce9dc;stroke:#b8cdbd;stroke-width:1.5}
+.district-label{font-size:11px;fill:#789184;text-anchor:middle;pointer-events:none}
+.pin{cursor:pointer}
+.pin circle:first-child{fill:white;stroke:#c5d9ca;stroke-width:2}
+.pin circle:nth-child(2){fill:#54866e}
+.pin.selected circle:first-child{stroke:#c58a5d;stroke-width:4}
+.pin.selected circle:nth-child(2){fill:#bd8054}
+.pin text{font-size:11px;fill:#31594b;font-weight:800;paint-order:stroke;stroke:#f2f8f3;stroke-width:3px;pointer-events:none}
+.mapnote{position:absolute;bottom:13px;left:14px;padding:8px 11px;border-radius:6px;background:#ffffffdf;color:#799285;font-size:10px}
+.zoom{position:absolute;right:13px;bottom:13px;display:flex;flex-direction:column;gap:3px}
+.zoom button{width:32px;height:32px;border:0;border-radius:6px;background:#fff;color:#567565;font-size:18px}
+.detail-top{padding:16px 18px;border-bottom:1px solid var(--line);font-size:10px;color:#789184;font-weight:800;letter-spacing:1px}
+.detail-visual{height:150px;background:linear-gradient(145deg,#e7ead9,#b9d4c5);display:flex;align-items:end;padding:17px;color:#fff;font-size:24px;font-weight:850;letter-spacing:2px;text-shadow:0 2px 10px #315d4d}
+.detail-content{padding:18px}
+.pill{display:inline-block;background:#edf5ee;color:#558068;border-radius:5px;padding:6px 9px;font-size:10px;font-weight:700}
+.detail-content h3{font-size:22px;margin:14px 0 6px}
+.tag{font-size:11px;color:#b17c54;font-weight:700}
+.desc{font-size:12px;color:#73877b;line-height:1.9;margin:12px 0 18px}
+.detail-content h4{font-size:11px;margin:15px 0 10px}
+.question{padding:10px;background:#f7f9f6;border-radius:7px;margin:7px 0;font-size:11px;color:#60796b;line-height:1.6}
+.question:before{content:"？";display:inline-block;margin-right:7px;color:#649477;font-weight:800}
+.sources{padding:0 18px 18px;font-size:10px;color:#8a9b90;line-height:1.8}
+.sources a{color:#4b8066}
+.bottom{padding:58px 0 40px}
+.bottom h2{font-size:22px}
+.bottom p{font-size:12px;color:#819388;line-height:1.9;max-width:750px}
+footer{border-top:1px solid var(--line);padding:20px 5vw;color:#9aa99e;font-size:10px;display:flex;justify-content:space-between;gap:10px}
+.empty{font-size:11px;color:#819388;padding:15px 5px}
+
+/* 右下角 Spine 懸浮導覽員 */
+#guide-wrapper{
+  position:fixed;
+  right:18px;
+  bottom:18px;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  z-index:9999;
+  pointer-events:none;
+}
+#speech-bubble{
+  pointer-events:auto;
+  max-width:250px;
+  margin-bottom:6px;
+  padding:10px 14px;
+  border-radius:14px;
+  border:1px solid var(--line);
+  background:rgba(255,255,255,0.96);
+  backdrop-filter:blur(8px);
+  box-shadow:0 8px 24px rgba(32,62,55,0.12);
+  color:var(--ink);
+  font-size:12px;
+  line-height:1.6;
+}
+#avatar-container{
+  pointer-events:auto;
+  width:210px;
+  height:285px;
+  position:relative;
+}
+#guide-wrapper .controls{
+  pointer-events:auto;
+  display:flex;
+  gap:6px;
+  margin-top:4px;
+}
+#guide-wrapper .controls button{
+  padding:6px 11px;
+  border:1px solid #d5e2d8;
+  border-radius:999px;
+  background:var(--green);
+  color:#fff;
+  font-size:11px;
+  font-weight:700;
+  box-shadow:0 4px 12px rgba(32,62,55,0.15);
+}
+#guide-wrapper .controls button:hover{background:#2d5747}
+
+@media(max-width:1050px){.layout{grid-template-columns:220px 1fr}.detail{grid-column:1/-1;display:grid;grid-template-columns:220px 1fr}.detail-top{grid-column:1/-1}.detail-visual{height:100%;min-height:220px}.sources{grid-column:2}}
+@media(max-width:700px){.hero{padding-top:38px}.layout{grid-template-columns:1fr}.filters{min-height:auto}.places{max-height:230px}.mapstage{height:500px}.detail{grid-column:auto;display:block}.detail-visual{height:150px;min-height:0}.sources{grid-column:auto}.section-head{display:block}.section-head p{margin-top:8px}footer{display:block;line-height:2}#avatar-container{width:150px;height:210px}#speech-bubble{max-width:200px;font-size:11px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="logo">AI導覽<small>KNOWLEDGE EXPLORER · TAIPEI</small></div><div class="local">● 臺北市限定版本</div></header>
+<section class="hero"><div class="eyebrow">A CITY IS A LIVING LIBRARY</div><h1>走進臺北，<span>探索城市知識。</span></h1><p>如果一座城市是一座沒有圍牆的圖書館，你會從哪裡開始閱讀？從歷史街區、文化地標，到火山地景與城市生態，透過地圖重新認識臺北。</p><div class="stats"><span><b>12</b> 個行政區</span><span><b id="total">25</b> 個探索地點</span><span><b>4</b> 大知識主題</span></div></section>
+<main><div class="section-head"><div><div class="kicker">DISCOVER TAIPEI</div><h2>臺北知識探索地圖</h2></div><p>選擇主題、搜尋地點，點擊地圖標記開始探索。</p></div>
+<div class="layout"><aside class="panel filters"><h3>⌕ 尋找知識</h3><input id="search" class="search" placeholder="搜尋地點、歷史或關鍵字…"><div class="label">探索主題</div><div id="cats" class="cats"></div><div class="label">行政區</div><select id="region"><option value="all">全部行政區</option></select><div class="list"><div class="list-head"><span>探索地點</span><small id="count">25 個地點</small></div><div class="places" id="places"></div></div></aside>
+<section class="panel map-panel"><div class="maphead"><span>TAIPEI · INTERACTIVE MAP</span><span>點選標記查看介紹</span></div><div class="mapstage"><svg viewBox="0 0 650 650" role="img" aria-label="臺北市示意地圖"><rect width="650" height="650" class="mapwater"/><path d="M30 120 Q150 60 250 115 T430 90 T650 120 M0 520 Q160 470 290 520 T650 490" fill="none" stroke="#d0e1dc" stroke-width="15" opacity=".7"/><g id="districts"></g><g id="pins"></g></svg><div class="mapnote">臺北市位置示意圖｜非精確行政界線或導航地圖</div><div class="zoom"><button id="plus" aria-label="放大">＋</button><button id="minus" aria-label="縮小">－</button><button id="reset" aria-label="重設">↺</button></div></div></section>
+<aside class="panel detail"><div class="detail-top">PLACE DISCOVERY <span id="idx" style="float:right">01 / 25</span></div><div class="detail-visual" id="visual">大稻埕</div><div class="detail-content"><span class="pill" id="category">歷史</span><h3 id="title">大稻埕</h3><div class="tag" id="tag">清代商業與河港記憶</div><p class="desc" id="desc"></p><h4>可以從這些問題開始</h4><div id="questions"></div></div><div class="sources">延伸查詢：<a href="https://www.boch.gov.tw/" target="_blank" rel="noopener">文化部文化資產局</a> · <a href="https://www.nps.gov.tw/" target="_blank" rel="noopener">國家公園署</a> · <a href="https://www.gov.taipei/" target="_blank" rel="noopener">臺北市政府</a><p>本頁為探索原型，介紹文字需於正式公開前逐項查核。</p></div></aside></div>
+<section class="bottom"><div class="kicker">BEYOND SEARCH · INTO KNOWLEDGE</div><h2>不只是找到一個地點，而是理解它背後的世界。</h2><p>AI導覽的長期構想，是讓地圖成為知識入口：連結可信史料、研究、影像與空間資料，未來再逐步探索時間軸、3D 場景與沉浸式體驗。目前版本先以可離線操作的互動原型，驗證大眾如何透過地點探索知識。</p></section></main>
+<footer><span>AI導覽｜臺北市知識地圖 · 本地原型 V1.2</span><span>地圖為概略示意，非供導航使用</span></footer>
+
+<!-- 右下角懸浮導覽員 -->
+<div id="guide-wrapper">
+  <div id="speech-bubble">嗨！點選地圖上的任何景點，我來為你導覽喔！</div>
+  <div id="avatar-container"></div>
+  <div class="controls">
+    <button type="button" onclick="toggleSpeak()">測試說話</button>
+    <button type="button" onclick="triggerNod()">點頭互動</button>
+    <button type="button" onclick="toggleCollapse()">收合 / 展開</button>
+  </div>
+</div>
+
+<script>
+// === 導覽員控制狀態 ===
+let isSpeaking = false;
+let nodTimer = 0;
+let collapsed = false;
+let speakStopTimeout = null;
+let mouseX = 0, mouseY = 0;
+
+window.addEventListener("mousemove", (e) => {
+  mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+  mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+});
+
+function toggleSpeak() {
+  clearTimeout(speakStopTimeout);
+  isSpeaking = !isSpeaking;
+  document.getElementById("speech-bubble").innerText = isSpeaking
+    ? "我正在為你介紹這個景點的歷史故事…"
+    : "點選地圖上的任何景點，我會為你導覽！";
+}
+
+function triggerNod() {
+  nodTimer = 1.0;
+}
+
+function toggleCollapse() {
+  collapsed = !collapsed;
+  document.getElementById("avatar-container").style.display = collapsed ? "none" : "block";
+  document.getElementById("speech-bubble").style.display = collapsed ? "none" : "block";
+}
+
+function guideIntroduce(place) {
+  if (!place) return;
+  clearTimeout(speakStopTimeout);
+  document.getElementById("speech-bubble").innerText = `【${place.name}】${place.summary}`;
+  isSpeaking = true;
+  nodTimer = 1.0;
+  speakStopTimeout = setTimeout(() => { isSpeaking = false; }, 4000);
+}
+
+// === 地圖資料與邏輯 ===
+const data=[{"id": "p1", "name": "大稻埕", "region": "大同區", "category": "history", "lat": 25.056, "lon": 121.51, "tag": "清代商業與河港記憶", "summary": "從淡水河港口、茶葉貿易到街屋建築，認識臺北早期商業城市的形成。", "questions": ["大稻埕如何成為臺北重要的商業中心？", "迪化街街屋反映了哪些時代特色？"]}, {"id": "p2", "name": "艋舺龍山寺", "region": "萬華區", "category": "culture", "lat": 25.037, "lon": 121.499, "tag": "信仰與城市生活", "summary": "龍山寺見證艋舺聚落發展，也呈現移民社會、民間信仰與地方生活的交織。", "questions": ["寺廟如何凝聚地方社群？", "艋舺與大稻埕的發展有何不同？"]}, {"id": "p3", "name": "剝皮寮歷史街區", "region": "萬華區", "category": "history", "lat": 25.035, "lon": 121.503, "tag": "清代街區與常民生活", "summary": "透過街屋、巷弄與歷史建築，理解艋舺城市紋理的保存與再利用。", "questions": ["歷史街區保存了哪些生活痕跡？"]}, {"id": "p4", "name": "北投溫泉", "region": "北投區", "category": "geology", "lat": 25.137, "lon": 121.507, "tag": "火山地熱與溫泉文化", "summary": "北投位於大屯火山群周邊，地熱資源形塑了溫泉景觀與地方產業。", "questions": ["火山活動如何形成溫泉？", "地質環境如何影響地方發展？"]}, {"id": "p5", "name": "陽明山國家公園", "region": "北投區", "category": "nature", "lat": 25.166, "lon": 121.547, "tag": "火山地景與生態", "summary": "火山地形、硫氣孔、草原與森林共同構成臺北重要的自然地景。", "questions": ["如何從地貌辨認火山活動？", "海拔與微氣候如何影響生態？"]}, {"id": "p6", "name": "國立故宮博物院", "region": "士林區", "category": "culture", "lat": 25.102, "lon": 121.548, "tag": "典藏、文物與知識傳承", "summary": "以跨時代文物典藏呈現東亞藝術、歷史與工藝知識的累積。", "questions": ["博物館如何建立文物的知識脈絡？"]}, {"id": "p7", "name": "士林官邸", "region": "士林區", "category": "history", "lat": 25.091, "lon": 121.53, "tag": "近代政治與園林", "summary": "從園林空間與建築沿革，探索臺北近代政治史及城市空間變化。", "questions": ["官邸空間如何反映政治與社會變遷？"]}, {"id": "p8", "name": "臺北101", "region": "信義區", "category": "history", "lat": 25.034, "lon": 121.564, "tag": "當代城市與地標", "summary": "臺北101反映臺北邁向全球城市的都市發展、工程技術與地標意象。", "questions": ["摩天大樓如何改變城市天際線？"]}, {"id": "p9", "name": "四四南村", "region": "信義區", "category": "history", "lat": 25.031, "lon": 121.562, "tag": "眷村與城市變遷", "summary": "保存眷村生活記憶，呈現戰後人口移動與都市更新之間的關係。", "questions": ["眷村文化如何成為城市記憶？"]}, {"id": "p10", "name": "象山", "region": "信義區", "category": "nature", "lat": 25.027, "lon": 121.57, "tag": "盆地地形與城市視野", "summary": "象山屬於臺北盆地東側山系，可由地形視角理解盆地與都市擴張。", "questions": ["臺北盆地如何形成？"]}, {"id": "p11", "name": "國立臺灣大學", "region": "大安區", "category": "culture", "lat": 25.017, "lon": 121.54, "tag": "學術知識與校園地景", "summary": "校園建築、植物與學術典藏呈現知識機構與城市發展的連結。", "questions": ["大學如何保存並傳遞知識？"]}, {"id": "p12", "name": "寶藏巖國際藝術村", "region": "中正區", "category": "culture", "lat": 25.011, "lon": 121.53, "tag": "聚落保存與當代藝術", "summary": "山坡聚落經保存轉型為藝術空間，呈現文化資產再利用的多種可能。", "questions": ["如何在保存聚落與當代使用間取得平衡？"]}, {"id": "p13", "name": "總統府", "region": "中正區", "category": "history", "lat": 25.04, "lon": 121.512, "tag": "政治建築與近代史", "summary": "建築沿革串連臺灣近代政治制度與臺北城市核心的歷史變化。", "questions": ["建築用途如何隨政權與時代改變？"]}, {"id": "p14", "name": "二二八和平紀念公園", "region": "中正區", "category": "history", "lat": 25.04, "lon": 121.515, "tag": "公共記憶與歷史詮釋", "summary": "公園、紀念設施與周邊博物館共同構成理解歷史事件與公共記憶的場域。", "questions": ["公共空間如何承載集體記憶？"]}, {"id": "p15", "name": "松山文創園區", "region": "信義區", "category": "culture", "lat": 25.044, "lon": 121.56, "tag": "工業遺產與文化創意", "summary": "由菸廠轉型為文化場域，觀察工業建築保存與城市再生。", "questions": ["產業空間如何轉化為文化場域？"]}, {"id": "p16", "name": "松山慈祐宮", "region": "松山區", "category": "culture", "lat": 25.051, "lon": 121.577, "tag": "地方信仰與市街", "summary": "廟宇與饒河街夜市共同反映松山地方生活、信仰與商業活動。", "questions": ["廟宇如何影響街區發展？"]}, {"id": "p17", "name": "關渡自然公園", "region": "北投區", "category": "nature", "lat": 25.119, "lon": 121.469, "tag": "濕地、生態與候鳥", "summary": "淡水河與基隆河交會附近的濕地環境，是觀察候鳥與河口生態的重要場域。", "questions": ["濕地為何是重要的生態系？"]}, {"id": "p18", "name": "社子島", "region": "士林區", "category": "geology", "lat": 25.105, "lon": 121.502, "tag": "河流地形與都市韌性", "summary": "位於基隆河與淡水河交會地帶，可探索河川沖積、洪氾風險與都市規劃。", "questions": ["河流如何塑造臺北地形？"]}, {"id": "p19", "name": "景美溪河岸", "region": "文山區", "category": "nature", "lat": 24.993, "lon": 121.543, "tag": "河川環境與城市生活", "summary": "沿河環境呈現水文、生態、休閒空間與都市治理的交會。", "questions": ["河岸整治如何改變城市生活？"]}, {"id": "p20", "name": "指南宮與貓空", "region": "文山區", "category": "culture", "lat": 24.987, "lon": 121.588, "tag": "山城信仰與茶文化", "summary": "山區寺廟、茶園與聚落構成臺北近郊的文化地景。", "questions": ["地形如何影響茶產業與聚落？"]}, {"id": "p21", "name": "南港茶葉製造示範場", "region": "南港區", "category": "culture", "lat": 25.033, "lon": 121.617, "tag": "茶產業與地方記憶", "summary": "從茶葉製作與地方產業理解南港山區的農業文化。", "questions": ["茶產業如何隨城市擴張轉型？"]}, {"id": "p22", "name": "胡適公園", "region": "南港區", "category": "history", "lat": 25.041, "lon": 121.616, "tag": "人物、思想與紀念空間", "summary": "透過人物紀念空間連結近代思想史與公共文化。", "questions": ["公共紀念如何選擇與呈現歷史人物？"]}, {"id": "p23", "name": "臺北市立動物園", "region": "文山區", "category": "nature", "lat": 24.998, "lon": 121.581, "tag": "生物多樣性與保育教育", "summary": "透過物種展示與保育教育理解生態系及人類的環境責任。", "questions": ["動物園如何從展示轉向保育教育？"]}, {"id": "p24", "name": "大安森林公園", "region": "大安區", "category": "nature", "lat": 25.03, "lon": 121.536, "tag": "都市綠地與生態", "summary": "大型都市公園呈現城市綠地、生物棲地與公共生活的多重功能。", "questions": ["都市綠地如何改善城市環境？"]}, {"id": "p25", "name": "華山1914文化創意產業園區", "region": "中正區", "category": "culture", "lat": 25.044, "lon": 121.529, "tag": "產業遺產與文化創意", "summary": "由酒廠轉型的文化空間，展現歷史建築再利用與創意產業的結合。", "questions": ["舊工業設施如何轉型為公共文化空間？"]}];
+const cats=[{id:"all",name:"全部主題",icon:"◎"},{id:"history",name:"歷史",icon:"⌂"},{id:"culture",name:"文化",icon:"◇"},{id:"geology",name:"地質",icon:"△"},{id:"nature",name:"自然",icon:"♧"}];
+const $=id=>document.getElementById(id);let cat="all",region="all",query="",selected=data[0].id,zoom=1,filtered=data.slice();
+const districtNames=["北投區","士林區","大同區","中山區","松山區","內湖區","萬華區","中正區","大安區","信義區","南港區","文山區"];
+const centers={"北投區":[290,105],"士林區":[360,190],"大同區":[235,275],"中山區":[335,275],"松山區":[430,300],"內湖區":[535,260],"萬華區":[195,385],"中正區":[285,390],"大安區":[365,420],"信義區":[455,400],"南港區":[545,455],"文山區":[420,550]};
+const ns="http://www.w3.org/2000/svg",svg=(tag,attrs)=>{let n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));return n};
+const shapes={"北投區":[[-52,-28],[5,-48],[57,-22],[42,32],[-15,42],[-55,15]],"士林區":[[-48,-40],[35,-42],[65,4],[35,43],[-38,35],[-63,-5]],"大同區":[[-42,-28],[38,-25],[48,28],[-35,35]],"中山區":[[-45,-34],[45,-32],[48,30],[-35,35]],"松山區":[[-45,-25],[45,-28],[48,25],[-35,28]],"內湖區":[[-50,-30],[42,-45],[65,5],[30,40],[-45,35]],"萬華區":[[-48,-25],[42,-25],[48,25],[-38,30]],"中正區":[[-40,-30],[42,-28],[45,30],[-40,28]],"大安區":[[-45,-35],[45,-30],[50,35],[-38,30]],"信義區":[[-45,-28],[48,-30],[45,28],[-42,30]],"南港區":[[-45,-25],[40,-32],[55,20],[-35,30]],"文山區":[[-55,-30],[42,-40],[55,20],[20,55],[-45,35]]};
+districtNames.forEach(name=>{let [x,y]=centers[name],pts=shapes[name].map(([a,b])=>`${x+a},${y+b}`).join(" ");let p=svg("polygon",{points:pts,class:"district"});$("districts").append(p);let t=svg("text",{x,y:y+4,class:"district-label"});t.textContent=name;$("districts").append(t)});
+function pos(p){let [x,y]=centers[p.region]||[325,325];let same=data.filter(q=>q.region===p.region),i=same.findIndex(q=>q.id===p.id);let angle=i*2.4;let r=20+Math.floor(i/4)*9;return [x+Math.cos(angle)*r,y+Math.sin(angle)*r]}
+function renderCats(){let counts=Object.fromEntries(cats.map(c=>[c.id,c.id==="all"?data.length:data.filter(p=>p.category===c.id).length]));$("cats").innerHTML=cats.map(c=>`<button class="cat ${cat===c.id?"active":""}" data-cat="${c.id}"><span>${c.icon} ${c.name}</span><small>${counts[c.id]}</small></button>`).join("");document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>{cat=b.dataset.cat;apply()})}
+function render(){ $("places").innerHTML=filtered.length?filtered.map(p=>`<button class="place ${p.id===selected?"active":""}" data-id="${p.id}"><span class="ico">${cats.find(c=>c.id===p.category).icon}</span><span><strong>${p.name}</strong><small>${p.region} · ${cats.find(c=>c.id===p.category).name}</small></span></button>`).join(""):'<div class="empty">沒有符合的地點，請調整搜尋條件。</div>';document.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>choose(b.dataset.id));
+$("pins").replaceChildren();filtered.forEach(p=>{let [x,y]=pos(p),g=svg("g",{class:"pin "+(p.id===selected?"selected":""),tabindex:"0",role:"button","aria-label":p.name});g.append(svg("circle",{cx:x,cy:y,r:12}),svg("circle",{cx:x,cy:y,r:4}));if(p.id===selected){let t=svg("text",{x:x+15,y:y-10});t.textContent=p.name;g.append(t)}g.onclick=()=>choose(p.id);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();choose(p.id)}};$("pins").append(g)});
+$("count").textContent=filtered.length+" 個地點";$("total").textContent=data.length;let p=filtered.find(x=>x.id===selected);if(!p){$("title").textContent="尚無符合地點";$("desc").textContent="請調整搜尋條件。";return}let i=filtered.indexOf(p);$("idx").textContent=String(i+1).padStart(2,"0")+" / "+String(filtered.length).padStart(2,"0");$("visual").textContent=p.name;$("category").textContent=cats.find(c=>c.id===p.category).name;$("title").textContent=p.name;$("tag").textContent=p.tag;$("desc").textContent=p.summary;$("questions").innerHTML=p.questions.map(q=>`<div class="question">${q}</div>`).join("")}
+function choose(id){selected=id;render();guideIntroduce(data.find(p=>p.id===id))}
+function apply(){let q=query.toLowerCase();filtered=data.filter(p=>(cat==="all"||p.category===cat)&&(region==="all"||p.region===region)&&(!q||[p.name,p.region,p.tag,p.summary,...p.questions].join(" ").toLowerCase().includes(q)));if(!filtered.some(p=>p.id===selected)&&filtered.length)selected=filtered[0].id;renderCats();render()}
+$("search").oninput=e=>{query=e.target.value;apply()};$("region").innerHTML+=[...new Set(data.map(p=>p.region))].sort().map(r=>`<option>${r}</option>`).join("");$("region").onchange=e=>{region=e.target.value;apply()};
+$("plus").onclick=()=>setZoom(Math.min(1.8,zoom+.15));$("minus").onclick=()=>setZoom(Math.max(.8,zoom-.15));$("reset").onclick=()=>setZoom(1);function setZoom(z){zoom=z;document.querySelector(".mapstage svg").style.transform=`scale(${zoom})`;}
+renderCats();apply();
+
+// === 啟動 Spine 4.3 導覽員 ===
+new spine.SpinePlayer("avatar-container", {
+  skeleton: "./XMO-07_V1.0.json",
+  atlas: "./XMO-07_V1.0.atlas",
+  alpha: true,
+  backgroundColor: "#00000000",
+  showControls: false,
+  viewport: {
+    padLeft: "5%",
+    padRight: "5%",
+    padTop: "5%",
+    padBottom: "0%"
+  },
+  success: (player) => {
+    const skeleton = player.skeleton;
+    const getBone = (name) => skeleton.findBone(name);
+
+    const chest = getBone("chest");
+    const neck = getBone("neck");
+    const head = getBone("head");
+    const mouth = getBone("mouth");
+    const irides = getBone("irides");
+    const plRoot = getBone("ponytail_l_root");
+    const plMid = getBone("ponytail_l_mid");
+    const plTip = getBone("ponytail_l_tip");
+    const prRoot = getBone("ponytail_r_root");
+    const prMid = getBone("ponytail_r_mid");
+    const prTip = getBone("ponytail_r_tip");
+
+    const base = (b) => b ? { r: b.data.rotation, x: b.data.x, y: b.data.y, sy: b.data.scaleY } : null;
+    const bChest = base(chest), bNeck = base(neck), bHead = base(head);
+    const bMouth = base(mouth), bIrides = base(irides);
+    const bPL = [base(plRoot), base(plMid), base(plTip)];
+    const bPR = [base(prRoot), base(prMid), base(prTip)];
+
+    const startTime = performance.now();
+    function animate(now) {
+      const t = (now - startTime) / 1000;
+
+      if (chest && bChest) chest.rotation = bChest.r + Math.sin(t * 1.4) * 1.2;
+
+      const s0 = Math.sin(t * 1.6), s1 = Math.sin(t * 1.6 - 0.5), s2 = Math.sin(t * 1.6 - 1.0);
+      if (plRoot && bPL[0]) plRoot.rotation = bPL[0].r + s0 * 2.5;
+      if (plMid && bPL[1]) plMid.rotation = bPL[1].r + s1 * 3.5;
+      if (plTip && bPL[2]) plTip.rotation = bPL[2].r + s2 * 4.5;
+      if (prRoot && bPR[0]) prRoot.rotation = bPR[0].r - s0 * 2.5;
+      if (prMid && bPR[1]) prMid.rotation = bPR[1].r - s1 * 3.5;
+      if (prTip && bPR[2]) prTip.rotation = bPR[2].r - s2 * 4.5;
+
+      let nod = 0;
+      if (nodTimer > 0) {
+        nod = Math.sin(nodTimer * Math.PI * 2) * 5;
+        nodTimer = Math.max(0, nodTimer - 0.016);
+      }
+
+      if (head && bHead) head.rotation = bHead.r + Math.sin(t * 1.1) * 1.5 + mouseX * -3.5 + nod;
+      if (neck && bNeck) neck.rotation = bNeck.r + nod * 0.4 + mouseX * -1.5;
+      if (irides && bIrides) {
+        irides.x = bIrides.x + mouseX * 4;
+        irides.y = bIrides.y + mouseY * -2.5;
+      }
+      if (mouth && bMouth) {
+        mouth.scaleY = isSpeaking
+          ? bMouth.sy + (Math.sin(t * 18) * 0.5 + 0.5) * 1.2
+          : bMouth.sy;
+      }
+
+      skeleton.updateWorldTransform();
+      requestAnimationFrame(animate);
+    }
+    requestAnimationFrame(animate);
+  },
+  error: (_p, reason) => {
+    document.getElementById("speech-bubble").innerText = "載入失敗：" + reason;
+  }
+});
+</script>
+</body>
+</html>
