@@ -157,8 +157,6 @@ main{max-width:1500px;margin:auto;padding:0 max(3vw,12px)}
 .mapstage{height:640px;position:relative;background:#dce6e8;overflow:hidden}
 #leaflet-map{width:100%;height:100%;z-index:1;background:#dce6e8}
 
-/* 保留街道與衛星原色以達接近 Google Maps 銳利度，僅在極簡/歷史模式微調 */
-.map-style-voyager .leaflet-tile-pane{filter:contrast(1.03) saturate(1.05)}
 .map-style-nlsc .leaflet-tile-pane{filter:contrast(1.02) saturate(1.03)}
 .map-style-osm .leaflet-tile-pane{filter:contrast(1.02) saturate(.98)}
 .map-style-satellite .leaflet-tile-pane{filter:contrast(1.05) saturate(1.08)}
@@ -579,7 +577,7 @@ footer{
   <div class="stats">
     <span><b>12</b> 個行政區</span>
     <span><b id="total">25</b> 個探索地點</span>
-    <span><b>5</b> 種高解析圖層</span>
+    <span><b>4</b> 種高解析圖層</span>
     <span><b>4</b> 大知識主題</span>
   </div>
 </section>
@@ -630,15 +628,14 @@ footer{
       <div class="maphead">
         <span>TAIPEI · HIGH-DETAIL REAL MAP</span>
         <div class="layer-switch" id="layer-bar" role="group" aria-label="地圖圖層切換">
-          <button type="button" class="active" data-layer="voyager">標準街道</button>
+          <button type="button" class="active" data-layer="osm">OSM 街道</button>
           <button type="button" data-layer="nlsc">繁中詳細</button>
-          <button type="button" data-layer="osm">OSM 街道</button>
           <button type="button" data-layer="satellite">衛星影像</button>
           <button type="button" data-layer="topo">地形</button>
         </div>
       </div>
 
-      <div class="mapstage map-style-voyager" id="mapstage">
+      <div class="mapstage map-style-osm" id="mapstage">
         <div id="leaflet-map" aria-label="臺北市高解析互動地圖"></div>
 
         <div class="map-zoom-badge" id="map-zoom-badge">Z12 · 25.056°N 121.542°E</div>
@@ -709,7 +706,7 @@ footer{
           <button type="button" id="route-btn" aria-label="時空路線" title="顯示 1738→2010 年代路線">⟿</button>
         </div>
 
-        <div class="mapnote" id="mapnote">圖磚：CARTO Voyager（高解析街道配色）｜可自由縮放拖曳</div>
+        <div class="mapnote" id="mapnote">圖磚：OpenStreetMap（免 API Key・建築輪廓與捷運站點細節）｜可縮放拖曳</div>
 
         <!-- 底部時空年代軸 -->
         <div class="era-scrubber" id="era-scrubber" role="group" aria-label="時空年代切換">
@@ -763,8 +760,8 @@ footer{
 </main>
 
 <footer>
-  <span>AI導覽｜臺北市知識地圖 · V3.0（地圖高細節 × 時空轉場 × 手機動態修復）</span>
-  <span>底圖：CARTO / 內政部國土測繪中心 / OSM / Esri / OpenTopoMap · Spine 4.3.2</span>
+  <span>AI導覽｜臺北市知識地圖 · V3.1（免 Key 圖磚 × Spine 路徑修復）</span>
+  <span>底圖：OSM / 內政部國土測繪中心 / Esri / OpenTopoMap · Spine 4.3.2</span>
 </footer>
 
 <!-- 右下角懸浮導覽員 -->
@@ -868,14 +865,14 @@ function matchEra(p, key) {
   return true;
 }
 
-// === Leaflet 高解析 5 圖層地圖 ===
+// === Leaflet 高解析 4 圖層地圖（全部免 API Key） ===
 const TILE_LAYERS = {
-  voyager: {
-    build: () => L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-      attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 20, detectRetina: true
+  osm: {
+    build: () => L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors", maxZoom: 19, detectRetina: true
     }),
-    note: "圖磚：CARTO Voyager（高解析 Google 風格街道配色）｜可縮放拖曳",
-    cls: "map-style-voyager"
+    note: "圖磚：OpenStreetMap（免 API Key・建築輪廓與捷運站點細節）｜可縮放拖曳",
+    cls: "map-style-osm"
   },
   nlsc: {
     build: () => L.tileLayer("https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}", {
@@ -884,23 +881,11 @@ const TILE_LAYERS = {
     note: "圖磚：臺灣通用版電子地圖 NLSC（完整繁中巷弄、門牌地標）",
     cls: "map-style-nlsc"
   },
-  osm: {
-    build: () => L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap contributors", maxZoom: 19, detectRetina: true
-    }),
-    note: "圖磚：OpenStreetMap（建築輪廓、人行道、捷運站點細節）",
-    cls: "map-style-osm"
-  },
   satellite: {
-    build: () => L.layerGroup([
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        attribution: "&copy; Esri World Imagery", maxZoom: 19
-      }),
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png", {
-        maxZoom: 20, pane: "overlayPane"
-      })
-    ]),
-    note: "圖磚：Esri 真實衛星影像 ＋ 街道地標文字雙層疊加",
+    build: () => L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      attribution: "&copy; Esri World Imagery", maxZoom: 19
+    }),
+    note: "圖磚：Esri 真實衛星影像（免 API Key）",
     cls: "map-style-satellite"
   },
   topo: {
@@ -913,7 +898,7 @@ const TILE_LAYERS = {
 };
 
 const TAIPEI_CENTER = [25.056, 121.542];
-let map = null, currentLayerObj = null, currentLayerKey = "voyager";
+let map = null, currentLayerObj = null, currentLayerKey = "osm";
 let markersLayer = null, routeLayer = null, gpsMarker = null, searchMarker = null;
 let routeVisible = false, nlscErrCount = 0;
 
@@ -936,7 +921,7 @@ function initMap() {
   markersLayer = L.layerGroup().addTo(map);
   routeLayer = L.layerGroup().addTo(map);
   map.on("zoomend moveend", updateZoomBadge);
-  setMapLayer("voyager");
+  setMapLayer("osm");
   updateZoomBadge();
 }
 
@@ -951,7 +936,7 @@ function setMapLayer(key) {
     currentLayerObj.on("tileerror", () => {
       nlscErrCount++;
       if (nlscErrCount === 6 && currentLayerKey === "nlsc") {
-        showSimpleToast("NLSC", "部分圖磚連線較慢，可切回「標準街道」或「OSM 街道」");
+        showSimpleToast("NLSC", "部分圖磚連線較慢，可切回「OSM 街道」");
       }
     });
   }
@@ -1268,7 +1253,6 @@ function playTimeWarp(p, matchCount, quick = false) {
   subEl.textContent = p.summary;
   coordsEl.textContent = `${p.lat.toFixed(4)}° N · ${p.lon.toFixed(4)}° E · ${p.region}`;
 
-  // 重置時間帶並捲至目標年代
   let targetIdx = RIBBON_STOPS.length - 1;
   if (p.year !== null) {
     let bestDiff = 1e9;
@@ -1294,7 +1278,6 @@ function playTimeWarp(p, matchCount, quick = false) {
   overlay.classList.add("active");
   startTunnelCanvas();
 
-  // 年代數字倒轉與朝代切換
   const totalDur = quick ? 920 : 1580;
   const rollDur = quick ? 620 : 1080;
   const startYear = 2026;
@@ -1323,10 +1306,8 @@ function playTimeWarp(p, matchCount, quick = false) {
   }
   yearAnimFrame = requestAnimationFrame(tickYear);
 
-  // 導覽員同步驚喜彈跳
   triggerAvatarBoost();
 
-  // 地圖同時飛躍俯衝定位
   if (map) {
     map.flyTo([p.lat, p.lon], 16, { duration: quick ? 0.95 : 1.5, easeLinearity: 0.25 });
   }
@@ -1577,7 +1558,6 @@ let watchdogTimer = null;
 let spineBootId = 0;
 
 function getBoneTarget(b) {
-  // 相容 Spine 4.3 (bone.pose) 與傳統 (bone.rotation / scaleY)
   return (b && b.pose && typeof b.pose.rotation === "number") ? b.pose : b;
 }
 
@@ -1615,8 +1595,8 @@ function startSpineAvatar() {
 
   try {
     new spine.SpinePlayer("avatar-container", {
-      skeleton: "./XMO-07_V1.0.json?v=2",
-      atlas: "./XMO-07_V1.0.atlas?v=2",
+      skeleton: "./XMO-07_V1.0.json",
+      atlas: "./XMO-07_V1.0.atlas",
       animation: "Idle_XMO07_Final",
       premultipliedAlpha: false,
       alpha: true,
@@ -1653,7 +1633,6 @@ function startSpineAvatar() {
         }
         try { if (player.paused && player.play) player.play(); } catch (_) {}
 
-        // 只取 XMO-07_V1.0.json 真實存在的骨骼
         const getB = name => skeleton && skeleton.findBone ? skeleton.findBone(name) : null;
         const chest = getB("chest"), neck = getB("neck"), head = getB("head");
         const browL = getB("brow_l"), mouth = getB("mouth"), hair = getB("hair");
@@ -1662,7 +1641,6 @@ function startSpineAvatar() {
         const uArmL = getB("upper_arm_l"), uArmR = getB("upper_arm_r");
         const fArmL = getB("forearm_l"), fArmR = getB("forearm_r");
 
-        // 直接掛鉤 animationState.apply：apply 前還原、apply 後疊加，杜絕覆蓋與漂移
         const procStart = performance.now();
         let lastFrameTime = procStart;
         let lastTrackTime = -1;
@@ -1694,7 +1672,6 @@ function startSpineAvatar() {
 
           if (!motionOn) return;
 
-          // 手機 1.6 秒沒觸控時，自動進入柔和東張西望待機模式
           const idleActive = (now - lastPointerTime) > 1600 && !tiltEnabled;
           const dX = idleActive ? Math.sin(t * 0.85) * 0.72 : targetX;
           const dY = idleActive ? Math.sin(t * 0.58 + 1.0) * 0.42 : targetY;
@@ -1703,17 +1680,14 @@ function startSpineAvatar() {
 
           const energy = boostTimer > 0 ? 1.75 : 1.0;
 
-          // 胸口呼吸（手機小螢幕也能一眼看出起伏）
           const breath = Math.sin(t * 2.0);
           saveAndAdd(chest, breath * 1.9 + scrollKick * 1.4, 1 - breath * 0.006, 1 + breath * 0.012);
 
-          // 頭部與脖子互動點頭 / 左右微傾
           const nod = nodTimer > 0 ? Math.sin(nodTimer * Math.PI * 2.4) * 7.8 : 0;
           const happy = happyTimer > 0 ? Math.sin(happyTimer * Math.PI * 2) * 3.8 : 0;
           saveAndAdd(neck, nod * 0.45 + smoothX * -2.2 + Math.sin(t * 1.3) * 1.1);
           saveAndAdd(head, Math.sin(t * 1.35) * 2.8 + smoothX * -5.4 + smoothY * 2.4 + nod + happy);
 
-          // 雙馬尾與瀏海相位波動（加放大係數避免小螢幕看不出來）
           const w0 = Math.sin(t * 2.35 * energy), w1 = Math.sin(t * 2.35 * energy - 0.6), w2 = Math.sin(t * 2.35 * energy - 1.2);
           saveAndAdd(hair, w0 * 1.2 + smoothX * 1.5);
           saveAndAdd(plRoot, w0 * 4.2 * energy + smoothX * 2.4 + scrollKick * 4.0);
@@ -1723,17 +1697,14 @@ function startSpineAvatar() {
           saveAndAdd(prMid,  -w1 * 5.8 * energy - scrollKick * 3.0);
           saveAndAdd(prTip,  -w2 * 7.5 * energy);
 
-          // 極細微手臂自然擺動（避免袖口脫離）
           const armW = Math.sin(t * 1.7 + 0.4);
           saveAndAdd(uArmL, armW * 1.2);
           saveAndAdd(fArmL, armW * 1.0);
           saveAndAdd(uArmR, -armW * 1.2);
           saveAndAdd(fArmR, -armW * 1.0);
 
-          // 眉毛微幅表情
           saveAndAdd(browL, isSpeaking ? Math.abs(Math.sin(t * 4.2)) * 2.2 : (happyTimer > 0 ? 2.5 : 0));
 
-          // 說話對嘴（mouth 骨骼旋轉為 -90°，local scaleY 即為垂直張合）
           if (mouth) {
             const mt = getBoneTarget(mouth);
             if (mt && typeof mt.scaleY === "number") {
@@ -1746,7 +1717,6 @@ function startSpineAvatar() {
         if (animState && typeof animState.apply === "function") {
           const origApply = animState.apply.bind(animState);
           animState.apply = function (skel) {
-            // 先還原上一幀疊加值，避免對未設關鍵影格的骨骼累積偏移
             saved.forEach((s, b) => {
               const t = getBoneTarget(b);
               if (!t) return;
@@ -1761,7 +1731,6 @@ function startSpineAvatar() {
           };
         }
 
-        // Watchdog：確認動畫真的有在跑，若手機節電暫停則自動喚醒
         watchdogTimer = setInterval(() => {
           if (myBoot !== spineBootId || !currentPlayer) return;
           const tr = animState && animState.tracks ? animState.tracks[0] : null;
@@ -1780,7 +1749,6 @@ function startSpineAvatar() {
           aliveFrames = 0;
         }, 1200);
 
-        // WebGL context 遺失自動提示與準備恢復
         const canvas = document.querySelector("#avatar-container canvas");
         if (canvas) {
           canvas.addEventListener("webglcontextlost", ev => {
