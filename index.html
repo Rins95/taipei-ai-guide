@@ -1239,14 +1239,13 @@
 
     .guide-stage-wrap {
       position: relative;
-      width: 174px;
-      height: 208px;
+      width: 224px;
+      height: 368px;
       border-radius: 16px;
-      overflow: hidden;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(235, 241, 236, 0.45) 100%);
-      border: 1px solid rgba(31, 81, 75, 0.14);
-      backdrop-filter: blur(4px);
-      box-shadow: 0 10px 28px -12px rgba(17, 41, 38, 0.22);
+      overflow: visible;
+      background: transparent;
+      border: none;
+      box-shadow: none;
       transition: all 0.24s ease;
     }
     .guide-stage-wrap.is-collapsed {
@@ -1259,8 +1258,8 @@
     }
     .guide-live-pill {
       position: absolute;
-      top: 7px;
-      right: 7px;
+      top: -4px;
+      right: 4px;
       z-index: 5;
       padding: 2px 7px;
       border-radius: 999px;
@@ -1294,16 +1293,24 @@
       transition: transform 0.25s ease;
     }
     .fallback-avatar.is-hidden { display: none; }
-    .fallback-avatar svg {
-      width: 138px;
-      height: 192px;
-      filter: drop-shadow(0 6px 14px rgba(18, 42, 38, 0.22));
+    .fallback-avatar svg,
+    .fallback-avatar img.xmo-standby-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: bottom center;
+      padding: 5% 8% 3%;
+      box-sizing: border-box;
+      filter: drop-shadow(0 6px 14px rgba(18, 42, 38, 0.24));
       transform-origin: bottom center;
+      pointer-events: none;
     }
-    .guide-widget.anim-on .fallback-avatar svg {
+    .guide-widget.anim-on .fallback-avatar svg,
+    .guide-widget.anim-on .fallback-avatar img.xmo-standby-img {
       animation: avatarFloat 3.6s ease-in-out infinite;
     }
-    .guide-widget.is-nodding .fallback-avatar svg {
+    .guide-widget.is-nodding .fallback-avatar svg,
+    .guide-widget.is-nodding .fallback-avatar img.xmo-standby-img {
       animation: avatarNod 0.5s ease 2;
     }
     @keyframes avatarFloat {
@@ -1562,7 +1569,7 @@
       .modal-hero { height: 220px; padding: 16px; }
       .modal-scroll { padding: 16px; }
       .guide-widget { right: 12px; bottom: 12px; }
-      .guide-stage-wrap { width: 136px; height: 162px; }
+      .guide-stage-wrap { width: 146px; height: 240px; }
       .guide-bubble { max-width: 215px; font-size: 11px; }
       .guide-ctrl-btn { padding: 4px 7px; font-size: 10px; }
     }
@@ -1717,47 +1724,8 @@
     <div id="guide-stage-wrap" class="guide-stage-wrap">
       <span id="guide-live-pill" class="guide-live-pill is-fallback"><span class="guide-live-dot"></span><span id="guide-live-text">GUIDE</span></span>
       <div id="spine-player-host"></div>
-      <div id="fallback-avatar" class="fallback-avatar" aria-hidden="true">
-        <svg viewBox="0 0 180 250" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <!-- Back hair -->
-          <path d="M52 78C46 112 36 142 30 188C54 198 126 198 150 188C144 142 134 112 128 78C124 44 56 44 52 78Z" fill="#2d3b39"/>
-          <!-- Cape / Coat -->
-          <path d="M58 118C44 134 38 176 42 222L138 222C142 176 136 134 122 118L90 130L58 118Z" fill="#1f514b"/>
-          <path d="M68 116L90 144L112 116L106 108L74 108L68 116Z" fill="#f7f4ec"/>
-          <!-- Scarf / Ribbon -->
-          <path d="M84 125L90 146L96 125L90 120L84 125Z" fill="#ba573c"/>
-          <path d="M90 132L76 164L83 166L90 140L97 166L104 164L90 132Z" fill="#ba573c"/>
-          <!-- Skirt / Legs hint -->
-          <path d="M56 206L124 206L134 246L46 246L56 206Z" fill="#2c3e3c"/>
-          <path d="M68 206L74 246M112 206L106 246M90 206V246" stroke="#d9c6a3" stroke-width="2" stroke-opacity="0.45"/>
-          <!-- Buttons -->
-          <circle cx="90" cy="176" r="3" fill="#e6c48a"/>
-          <circle cx="90" cy="192" r="3" fill="#e6c48a"/>
-          <!-- Neck & Head -->
-          <rect x="82" y="96" width="16" height="18" rx="6" fill="#fbe2d0"/>
-          <ellipse cx="90" cy="74" rx="30" ry="32" fill="#fce8da"/>
-          <!-- Cheeks -->
-          <ellipse cx="70" cy="82" rx="5" ry="2.8" fill="#f2a99c" opacity="0.55"/>
-          <ellipse cx="110" cy="82" rx="5" ry="2.8" fill="#f2a99c" opacity="0.55"/>
-          <!-- Eyes -->
-          <g id="avatar-eyes">
-            <ellipse cx="77" cy="74" rx="4.2" ry="5.5" fill="#1e3633"/>
-            <ellipse cx="103" cy="74" rx="4.2" ry="5.5" fill="#1e3633"/>
-            <circle cx="75.6" cy="72" r="1.8" fill="#fff"/>
-            <circle cx="101.6" cy="72" r="1.8" fill="#fff"/>
-          </g>
-          <!-- Smile -->
-          <path id="avatar-mouth" d="M84 86Q90 91 96 86" stroke="#9e5c4a" stroke-width="2.2" stroke-linecap="round"/>
-          <!-- Bangs & Hair Accent -->
-          <path d="M56 72C58 38 122 38 124 72C116 58 106 54 96 66C92 56 84 52 76 66C68 56 62 60 56 72Z" fill="#3a4c49"/>
-          <!-- Tour guide badge/clip -->
-          <path d="M114 48L128 42L124 56Z" fill="#c89e52"/>
-          <!-- Hand waving / holding pointer -->
-          <circle cx="52" cy="176" r="7" fill="#fce8da"/>
-          <circle cx="128" cy="166" r="7" fill="#fce8da"/>
-          <path d="M128 166L146 140" stroke="#e6c48a" stroke-width="3" stroke-linecap="round"/>
-          <circle cx="147" cy="138" r="4" fill="#4cd964"/>
-        </svg>
+      <div id="fallback-avatar" class="fallback-avatar">
+        <img id="xmo-standby-img" class="xmo-standby-img" src="./XMO-07_standby.png" alt="時空導覽員 XMO-07" draggable="false" />
       </div>
     </div>
     <div class="guide-controls">
@@ -5399,7 +5367,7 @@
       setTimeout(() => w.classList.remove("is-nodding"), 1100);
       if (spinePlayer?.animationState) {
         try {
-          spinePlayer.animationState.setAnimation(0, "Idle_XM007_Final", true);
+          spinePlayer.animationState.setAnimation(0, "Idle_XMO07_Final", true);
         } catch {}
       }
     }
@@ -5454,16 +5422,30 @@
         spinePlayer = new window.spine.SpinePlayer("spine-player-host", {
           jsonUrl: "./XMO-07_V1.0.json",
           atlasUrl: "./XMO-07_V1.0.atlas",
-          animation: "Idle_XM007_Final",
+          animation: "Idle_XMO07_Final",
           alpha: true,
           backgroundColor: "#00000000",
           showControls: false,
-          premultipliedAlpha: true,
-          viewport: { padLeft: "8%", padRight: "8%", padTop: "8%", padBottom: "2%" },
-          success: () => {
+          premultipliedAlpha: false,
+          viewport: {
+            x: -392,
+            y: 11,
+            width: 715,
+            height: 1255,
+            padLeft: "8%",
+            padRight: "8%",
+            padTop: "5%",
+            padBottom: "3%"
+          },
+          success: (player) => {
             document.getElementById("fallback-avatar").classList.add("is-hidden");
             document.getElementById("guide-live-pill").classList.remove("is-fallback");
             document.getElementById("guide-live-text").textContent = "LIVE";
+            try {
+              if (player?.animationState) {
+                player.animationState.setAnimation(1, "Blink_Test_01", true);
+              }
+            } catch {}
           },
           error: () => {
             // Keep graceful fallback SVG visible
