@@ -1,0 +1,4668 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>臺北時空導覽 V4.0 — 12 行政區 90 處歷史・文化・地質・自然探索地圖</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0f1419;
+      --bg-elev: #161d24;
+      --bg-card: #1c252e;
+      --bg-card-hover: #232f3a;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #edf2f7;
+      --text-muted: #9aa7b4;
+      --text-dim: #6f7e8c;
+      --accent: #e09f3e;
+      --accent-soft: rgba(224, 159, 62, 0.18);
+      --hist: #d96b43;
+      --cult: #4d9de0;
+      --geo: #9b72cf;
+      --nat: #44af69;
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.14);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.12);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --header-h: 64px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.28); }
+
+    /* Top Header */
+    .topbar {
+      height: var(--header-h);
+      background: linear-gradient(180deg, #131a21 0%, #0f1419 100%);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      position: relative;
+      z-index: 900;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d96b43 0%, #e09f3e 100%);
+      display: grid;
+      place-items: center;
+      font-family: "Noto Serif TC", serif;
+      font-weight: 700;
+      font-size: 18px;
+      color: #12161b;
+      box-shadow: 0 4px 14px rgba(224,159,62,0.3);
+      flex-shrink: 0;
+    }
+    .brand-text h1 {
+      font-family: "Noto Serif TC", serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .brand-text span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+    }
+    .progress-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .progress-bar-wrap {
+      width: 64px;
+      height: 6px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #44af69);
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: all 0.18s ease;
+    }
+    .btn:hover { background: var(--bg-card-hover); border-color: var(--border-strong); }
+    .btn.primary {
+      background: linear-gradient(135deg, #e09f3e, #d96b43);
+      border-color: transparent;
+      color: #11151a;
+      font-weight: 700;
+    }
+    .btn.primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #f6c97a;
+    }
+    .btn.ghost {
+      background: transparent;
+      border-color: rgba(255,255,255,0.12);
+      color: var(--text-muted);
+    }
+    .btn.ghost:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+
+    /* Main Layout */
+    .workspace {
+      display: flex;
+      height: calc(100vh - var(--header-h));
+      position: relative;
+    }
+
+    /* Map Container */
+    .map-stage {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+      height: 100%;
+    }
+    #map {
+      width: 100%;
+      height: 100%;
+      background: #0d131a;
+    }
+
+    /* Floating Filter Bar on Map */
+    .filter-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 600;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+      max-width: 900px;
+    }
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      pointer-events: auto;
+    }
+    .search-box {
+      position: relative;
+      flex: 1 1 210px;
+      max-width: 300px;
+    }
+    .search-box input {
+      width: 100%;
+      background: rgba(20, 27, 34, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 7px 32px 7px 32px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+      transition: border-color 0.2s;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+    .search-box .s-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 13px;
+      pointer-events: none;
+    }
+    .search-box .clear-btn {
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 14px;
+      display: none;
+    }
+    .select-pill {
+      background: rgba(20, 27, 34, 0.92);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-family: inherit;
+      outline: none;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+    .chip {
+      background: rgba(20, 27, 34, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.25);
+      transition: all 0.16s ease;
+    }
+    .chip:hover { color: var(--text); border-color: var(--border-strong); }
+    .chip.active {
+      background: var(--text);
+      color: #10161c;
+      border-color: transparent;
+      font-weight: 700;
+    }
+    .chip[data-cat="歷史"].active { background: var(--hist); color: #fff; }
+    .chip[data-cat="文化"].active { background: var(--cult); color: #fff; }
+    .chip[data-cat="地質"].active { background: var(--geo); color: #fff; }
+    .chip[data-cat="自然"].active { background: var(--nat); color: #fff; }
+    .chip .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+    }
+    .tag-chip {
+      background: rgba(16, 22, 28, 0.82);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #c7d3de;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      cursor: pointer;
+      font-family: inherit;
+      backdrop-filter: blur(8px);
+      transition: all 0.15s;
+    }
+    .tag-chip:hover { border-color: var(--accent); color: #f6c97a; }
+    .tag-chip.active { background: var(--accent); color: #11151a; border-color: var(--accent); font-weight: 700; }
+
+    /* Layer Switcher Hint Bottom Left */
+    .map-hint {
+      position: absolute;
+      left: 12px;
+      bottom: 22px;
+      z-index: 500;
+      background: rgba(15, 20, 25, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .map-hint strong { color: var(--accent); }
+
+    /* Custom Leaflet Markers */
+    .poi-marker-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .poi-pin {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      border: 2px solid rgba(255,255,255,0.92);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.48);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, width 0.16s ease, height 0.16s ease;
+      position: relative;
+    }
+    .poi-pin.large {
+      width: 30px;
+      height: 30px;
+      font-size: 12px;
+    }
+    .poi-pin.selected {
+      transform: scale(1.28);
+      box-shadow: 0 0 0 4px rgba(224,159,62,0.5), 0 6px 18px rgba(0,0,0,0.65);
+      z-index: 999 !important;
+    }
+    .poi-pin.explored {
+      opacity: 0.72;
+      border-color: #a7f3d0;
+    }
+    .poi-pin .warn-bang {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f59e0b;
+      color: #111;
+      font-size: 10px;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+      border: 1.5px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
+    }
+    .poi-pin .done-check {
+      position: absolute;
+      bottom: -4px;
+      right: -5px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #10b981;
+      color: #fff;
+      font-size: 8px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #fff;
+    }
+    .poi-label {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 5px);
+      transform: translateX(-50%);
+      background: rgba(15, 20, 25, 0.92);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    }
+    .show-labels .poi-label,
+    .poi-marker-wrap:hover .poi-label,
+    .poi-marker-wrap.is-selected .poi-label {
+      opacity: 1;
+    }
+
+    /* Leaflet Control Theme */
+    .leaflet-control-layers {
+      background: rgba(20, 27, 34, 0.92) !important;
+      color: var(--text) !important;
+      border: 1px solid var(--border-strong) !important;
+      border-radius: 10px !important;
+      backdrop-filter: blur(8px);
+    }
+    .leaflet-control-layers-expanded { padding: 8px 12px !important; }
+    .leaflet-control-zoom a {
+      background: rgba(20, 27, 34, 0.92) !important;
+      color: var(--text) !important;
+      border-color: var(--border) !important;
+    }
+    .leaflet-control-zoom a:hover { background: var(--bg-card-hover) !important; }
+
+    /* Right Sidebar */
+    .sidebar {
+      width: 390px;
+      max-width: 100vw;
+      background: var(--bg-elev);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      z-index: 800;
+      position: relative;
+    }
+    .sidebar-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      padding: 0 12px;
+      background: var(--bg);
+    }
+    .stab {
+      flex: 1;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--text-muted);
+      padding: 11px 8px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .stab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    /* POI List Cards */
+    .list-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .poi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      margin-bottom: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .poi-card:hover { background: var(--bg-card-hover); border-color: var(--border-strong); transform: translateY(-1px); }
+    .poi-card.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+    .poi-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .poi-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .badge.hist { background: rgba(217,107,67,0.2); color: #f6a07e; border: 1px solid rgba(217,107,67,0.4); }
+    .badge.cult { background: rgba(77,157,224,0.2); color: #8ac6f5; border: 1px solid rgba(77,157,224,0.4); }
+    .badge.geo  { background: rgba(155,114,207,0.2); color: #cbb2ec; border: 1px solid rgba(155,114,207,0.4); }
+    .badge.nat  { background: rgba(68,175,105,0.2); color: #86e0a5; border: 1px solid rgba(68,175,105,0.4); }
+    .badge.warn { background: var(--warn-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.45); }
+    .badge.done { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+    .poi-card-sub {
+      font-size: 11.5px;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .poi-card-summary {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.48;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Sidebar Detail View */
+    .detail-hero {
+      width: 100%;
+      height: 190px;
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(135deg, #1b2836, #283645);
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .detail-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .detail-hero-fallback {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 14px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+    .hero-src {
+      position: absolute;
+      bottom: 7px;
+      right: 7px;
+      background: rgba(10,14,18,0.72);
+      color: #d6e0ea;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      backdrop-filter: blur(4px);
+    }
+    .detail-title {
+      font-family: "Noto Serif TC", serif;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+    .detail-meta-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .alert-box {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      line-height: 1.5;
+      margin-bottom: 11px;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .alert-box.warning {
+      background: var(--warn-bg);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+    }
+    .alert-box.info {
+      background: var(--info-bg);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+    .detail-summary {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #f6c97a;
+      margin-bottom: 9px;
+      line-height: 1.5;
+    }
+    .detail-story {
+      font-size: 13px;
+      line-height: 1.72;
+      color: #d6e0ea;
+      margin-bottom: 12px;
+    }
+    .detail-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .detail-actions .btn { flex: 1; justify-content: center; }
+
+    /* Nearby Section */
+    .nearby-box {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nearby-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .nearby-item:hover { background: var(--bg-card-hover); border-color: var(--accent); }
+    .nearby-name { font-size: 12.5px; font-weight: 600; }
+    .nearby-meta { font-size: 11px; color: var(--text-dim); }
+    .nearby-dist {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    /* Full Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 13, 0.76);
+      backdrop-filter: blur(8px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 820px;
+      max-height: 92vh;
+      background: #141c24;
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: modalIn 0.22s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-hero {
+      position: relative;
+      height: 290px;
+      flex-shrink: 0;
+      background: #0d131a;
+      overflow: hidden;
+    }
+    .modal-hero img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .modal-hero-grad {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(10,14,18,0.22) 0%, rgba(20,28,36,0.96) 100%);
+      pointer-events: none;
+    }
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(10,14,18,0.68);
+      border: 1px solid rgba(255,255,255,0.22);
+      color: #fff;
+      font-size: 19px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      z-index: 3;
+    }
+    .modal-hero-text {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 16px;
+      z-index: 2;
+    }
+    .modal-hero-text h2 {
+      font-family: "Noto Serif TC", serif;
+      font-size: 27px;
+      font-weight: 700;
+      margin-top: 6px;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.6);
+    }
+    .modal-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px 26px;
+    }
+    .modal-lead {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: #f6c97a;
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+    .modal-story {
+      font-size: 14.5px;
+      line-height: 1.85;
+      color: #dce5ee;
+      margin-bottom: 18px;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .info-card ul, .info-card ol {
+      padding-left: 18px;
+      font-size: 13px;
+      line-height: 1.68;
+      color: #d0dbe6;
+    }
+    .info-card li { margin-bottom: 6px; }
+    .wiki-box {
+      background: rgba(77, 157, 224, 0.08);
+      border: 1px solid rgba(77, 157, 224, 0.28);
+      border-radius: 12px;
+      padding: 13px 15px;
+      margin-bottom: 18px;
+    }
+    .wiki-box p {
+      font-size: 13px;
+      line-height: 1.72;
+      color: #cfe0ee;
+    }
+    .wiki-link {
+      display: inline-block;
+      margin-top: 7px;
+      font-size: 12px;
+      color: #7cc4fa;
+      text-decoration: none;
+    }
+    .wiki-link:hover { text-decoration: underline; }
+    .nearby-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .nearby-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      cursor: pointer;
+      transition: all 0.16s;
+    }
+    .nearby-card:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+    .modal-footer {
+      border-top: 1px solid var(--border);
+      padding: 12px 20px;
+      background: #10161c;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Random Time-Travel Transition Overlay */
+    .warp-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2500;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      background: radial-gradient(circle, rgba(224,159,62,0.28) 0%, rgba(10,14,18,0.92) 70%);
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    .warp-overlay.show { opacity: 1; }
+    .warp-year {
+      font-family: "Noto Serif TC", serif;
+      font-size: 52px;
+      font-weight: 700;
+      color: #f6c97a;
+      letter-spacing: 0.08em;
+      text-shadow: 0 0 28px rgba(224,159,62,0.55);
+    }
+    .warp-name { font-size: 18px; color: #fff; margin-top: 6px; letter-spacing: 0.05em; }
+
+    /* Spine Guide Widget (Bottom Right of Map Stage) */
+    .guide-widget {
+      position: absolute;
+      right: 16px;
+      bottom: 18px;
+      z-index: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .guide-bubble {
+      max-width: 245px;
+      background: rgba(20, 27, 34, 0.94);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(224,159,62,0.45);
+      border-radius: 14px 14px 4px 14px;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #edf2f7;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.42);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .guide-bubble strong { color: #f6c97a; }
+    .guide-stage {
+      width: 144px;
+      height: 170px;
+      border-radius: 16px;
+      background: rgba(16, 22, 28, 0.72);
+      border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(8px);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .guide-stage.collapsed {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+    }
+    .guide-stage.collapsed .guide-content,
+    .guide-stage.collapsed #spine-container { display: none; }
+    .guide-toggle-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      z-index: 5;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(10,14,18,0.75);
+      color: #edf2f7;
+      font-size: 12px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .guide-stage.collapsed .guide-toggle-btn {
+      position: static;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: linear-gradient(135deg, #d96b43, #e09f3e);
+      color: #111;
+      font-weight: 700;
+      font-size: 18px;
+    }
+    #spine-container { width: 100%; height: 100%; }
+    .guide-fallback {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+      gap: 5px;
+    }
+    .guide-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f6c97a 0%, #d96b43 72%, #6d2e46 100%);
+      display: grid;
+      place-items: center;
+      font-size: 32px;
+      border: 2px solid rgba(255,255,255,0.35);
+      box-shadow: 0 6px 18px rgba(217,107,67,0.4);
+      animation: floatBob 3.2s ease-in-out infinite;
+    }
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .guide-name { font-size: 11px; color: #f6c97a; font-weight: 700; }
+    .guide-status { font-size: 10px; color: var(--text-dim); }
+
+    /* Responsive Mobile */
+    .mobile-drawer-btn {
+      display: none;
+    }
+    @media (max-width: 900px) {
+      .sidebar {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        top: auto;
+        width: 100%;
+        height: 46vh;
+        border-left: none;
+        border-top: 1px solid var(--border-strong);
+        border-radius: 16px 16px 0 0;
+        transform: translateY(0);
+        transition: transform 0.25s ease;
+        z-index: 850;
+      }
+      .sidebar.hidden-mobile { transform: translateY(calc(100% - 42px)); }
+      .mobile-drawer-btn {
+        display: inline-flex;
+      }
+      .two-col, .nearby-grid { grid-template-columns: 1fr; }
+      .guide-widget { bottom: calc(46vh + 10px); right: 10px; }
+      .guide-stage { width: 106px; height: 120px; }
+      .guide-bubble { max-width: 190px; font-size: 11px; }
+      .map-hint { display: none; }
+      .brand-text span { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">臺</div>
+      <div class="brand-text">
+        <h1>臺北時空導覽 <small style="color:var(--accent);font-size:11px;font-family:'Noto Sans TC',sans-serif;">V4.0</small></h1>
+        <span>12 行政區・90 處歷史・文化・地質・自然地景（1712 關渡宮 → 2022 臺北表演藝術中心）</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="progress-pill" title="進度自動儲存在瀏覽器 localStorage">
+        <span id="progress-text">已探索 0 / 90</span>
+        <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill"></div></div>
+      </div>
+      <button class="btn primary" id="btn-random">🎲 隨機時空探險</button>
+      <button class="btn" id="btn-route">🧭 年代路線 (1712→2022)</button>
+      <button class="btn" id="btn-unexplored">僅看未探索</button>
+      <button class="btn ghost" id="btn-reset">重置進度</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Interactive Map -->
+    <section class="map-stage">
+      <div class="filter-hud">
+        <div class="filter-row">
+          <div class="search-box">
+            <span class="s-icon">🔍</span>
+            <input type="text" id="search-input" placeholder="檢索景點、年份、行政區、故事、提問..." />
+            <button class="clear-btn" id="search-clear" title="清除">✕</button>
+          </div>
+          <select class="select-pill" id="district-select" aria-label="篩選行政區"></select>
+          <button class="chip active" data-cat="ALL" id="cat-all">全部</button>
+          <button class="chip" data-cat="歷史"><span class="dot" style="background:var(--hist)"></span>歷史</button>
+          <button class="chip" data-cat="文化"><span class="dot" style="background:var(--cult)"></span>文化</button>
+          <button class="chip" data-cat="地質"><span class="dot" style="background:var(--geo)"></span>地質</button>
+          <button class="chip" data-cat="自然"><span class="dot" style="background:var(--nat)"></span>自然</button>
+        </div>
+        <div class="filter-row" id="quick-tags">
+          <button class="tag-chip" data-tag="鐵道">#鐵道</button>
+          <button class="tag-chip" data-tag="城門">#城門</button>
+          <button class="tag-chip" data-tag="火山">#火山</button>
+          <button class="tag-chip" data-tag="文學">#文學</button>
+          <button class="tag-chip" data-tag="貝塚">#貝塚</button>
+          <button class="tag-chip" data-tag="綠建築">#綠建築</button>
+        </div>
+      </div>
+
+      <div id="map"></div>
+
+      <div class="map-hint">
+        <span>縮放 <strong>Z14+</strong> 展開全部地名標籤</span>
+        <span>・</span>
+        <span>橘色 <strong>!</strong> 為修復／狀態提醒</span>
+      </div>
+
+      <!-- Spine Guide Widget (Bottom Right) -->
+      <div class="guide-widget" id="guide-widget">
+        <div class="guide-bubble" id="guide-bubble">
+          歡迎來到<strong>臺北時空導覽 V4.0</strong>！點擊地圖上任一座標，或按下「隨機時空探險」，我帶你穿越三百年盆地故事。
+        </div>
+        <div class="guide-stage" id="guide-stage">
+          <button class="guide-toggle-btn" id="guide-toggle" title="收合／展開導覽員">−</button>
+          <div id="spine-container" style="display:none;"></div>
+          <div class="guide-content guide-fallback" id="guide-fallback">
+            <div class="guide-avatar">🧭</div>
+            <div class="guide-name">時空導覽員 XMO-07</div>
+            <div class="guide-status" id="guide-status">輕量待機模式</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-tabs">
+        <button class="stab active" data-tab="list" id="tab-list">景點清單 (<span id="list-count">90</span>)</button>
+        <button class="stab" data-tab="detail" id="tab-detail">導覽詳情</button>
+        <button class="stab mobile-drawer-btn" id="btn-drawer-toggle" style="flex:0 0 auto;padding:0 12px;">▾</button>
+      </div>
+      <div class="sidebar-body" id="sidebar-list-view"></div>
+      <div class="sidebar-body" id="sidebar-detail-view" style="display:none;"></div>
+    </aside>
+  </main>
+
+  <!-- Big Detail Modal -->
+  <div class="modal-backdrop" id="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-hero">
+        <button class="modal-close" id="modal-close" title="關閉 (Esc)">✕</button>
+        <img id="modal-img" alt="" style="display:none;" />
+        <div class="detail-hero-fallback" id="modal-img-fallback">載入維基影像中⋯</div>
+        <div class="modal-hero-grad"></div>
+        <span class="hero-src" id="modal-img-src" style="display:none;"></span>
+        <div class="modal-hero-text">
+          <div class="detail-meta-row" id="modal-badges"></div>
+          <h2 id="modal-title"></h2>
+        </div>
+      </div>
+      <div class="modal-scroll" id="modal-scroll">
+        <div id="modal-note"></div>
+        <p class="modal-lead" id="modal-summary"></p>
+        <p class="modal-story" id="modal-story"></p>
+
+        <div class="two-col">
+          <div class="info-card">
+            <div class="section-label">👀 現場觀察重點（3 項）</div>
+            <ul id="modal-highlights"></ul>
+          </div>
+          <div class="info-card">
+            <div class="section-label">💭 探索提問（2 題）</div>
+            <ol id="modal-questions"></ol>
+          </div>
+        </div>
+
+        <div class="wiki-box">
+          <div class="section-label" style="color:#7cc4fa;">📚 維基百科補充摘要（上限 600 字）</div>
+          <p id="modal-wiki-extract">正在自動查詢維基百科摘要⋯</p>
+          <a id="modal-wiki-link" class="wiki-link" target="_blank" rel="noopener noreferrer" style="display:none;">前往中文維基百科閱讀完整條目 ↗</a>
+        </div>
+
+        <div class="nearby-box" style="margin-top:4px;">
+          <div class="section-label">📍 附近順遊推薦（依 Haversine 距離自動計算）</div>
+          <div class="nearby-grid" id="modal-nearby"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="modal-prev">← 上一個</button>
+          <button class="btn" id="modal-next">下一個 →</button>
+        </div>
+        <button class="btn primary" id="modal-toggle-explored">標記為已探索</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Time-travel Transition -->
+  <div class="warp-overlay" id="warp-overlay">
+    <div class="warp-year" id="warp-year">1712</div>
+    <div class="warp-name" id="warp-name">關渡宮</div>
+  </div>
+
+  <!-- Embedded 90-POI Dataset (also read & updated by download_images.py) -->
+  <script id="pois-data" type="application/json">
+[
+  {
+    "id": "p1",
+    "name": "承恩門（北門）",
+    "wiki": "臺北府城北門",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1884,
+    "yearLabel": "1884",
+    "lat": 25.0476,
+    "lng": 121.5112,
+    "tags": [
+      "城門",
+      "清代",
+      "國定古蹟"
+    ],
+    "summary": "臺北府城唯一完整保留清代閩南原貌的國定古蹟城門。",
+    "story": "承恩門建於清光緒十年（1884 年），是臺北府城五座城門中最具代表性的一座。名稱取自「承接天恩」，因正對大稻埕河港與北方官道，成為清末臺北對外貿易與官員迎送的重要門戶。城門採封閉式堡壘設計，外牆以厚實砌磚搭配燕尾翹脊歇山屋頂，與其他在日治後期改建為華北宮殿樣式的城門截然不同。1970 年代起它曾長期被忠孝橋引道緊密包夾，直到 2016 年春節拆除引道後，才重新展露「北門廣場」的天際線與百年磚石紋理，成為臺北西區門戶計畫最具象徵性的歷史地標。",
+    "highlights": [
+      "仰望封閉式磚砌牆面與紅白相間的方形窗洞，感受清代防禦工事結構",
+      "觀察門額上劉璈親題的石刻「承恩門」三字與「光緒壬午年」落款",
+      "站上北門廣場軸線，一次眺望鐵道部、郵政總局與撫臺街洋樓的跨時代街景"
+    ],
+    "questions": [
+      "為何臺北府城北門能躲過日治時期拆除與戰後改建，成為唯一保留清代原貌的城門？",
+      "2016 年拆除忠孝橋引道前後，這座古蹟與周邊都市動線的關係發生了哪些改變？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p2",
+    "name": "景福門（東門）",
+    "wiki": "臺北府城東門",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1884,
+    "yearLabel": "1884",
+    "lat": 25.039,
+    "lng": 121.5177,
+    "tags": [
+      "城門",
+      "清代",
+      "國定古蹟"
+    ],
+    "summary": "坐落凱達格蘭大道端點的府城門戶，見證百年政權與街廓更迭。",
+    "story": "景福門落成於 1884 年，昔日為臺北府城通往錫口（松山）、基隆與宜蘭方向的主要陸路出口。原建築採閩南式封閉堡壘形制，屋頂雙坡垂脊、堅固厚實。1966 年國民政府以整頓市容與觀光為名，將原本的城樓木構拆除，改建為今日所見的華北式歇山重簷宮殿建築，僅保留下方的唭哩岸石與安山岩基座及拱門洞。它位於仁愛路、信義路與中山南路交會圓環正中央，東望中正紀念堂、西對總統府，長期扮演首都重要慶典、紀念遊行與公民集會的空間座標。",
+    "highlights": [
+      "比對石砌門基的清代安山岩接縫與上方 1966 年改建的華北宮殿式屋頂",
+      "確認城門外額「景福門」與內額「東門」題字的方位差異",
+      "沿著圓環視角遠望總統府塔樓，理解日治市區改正所規劃的東西向軸線"
+    ],
+    "questions": [
+      "同為 1884 年落成的城門，為何景福門的視覺氣質與北門截然不同？",
+      "都市圓環設計雖然保留了城門，卻如何改變市民步行親近古蹟的方式？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p3",
+    "name": "麗正門（南門）",
+    "wiki": "臺北府城南門",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1884,
+    "yearLabel": "1884",
+    "lat": 25.0342,
+    "lng": 121.5144,
+    "tags": [
+      "城門",
+      "清代",
+      "國定古蹟"
+    ],
+    "summary": "臺北府城規制最宏偉的正門，銜接景美與新店方向的官道入口。",
+    "story": "麗正門興建於 1884 年，昔稱大南門，取自《易經》「日月麗乎天」之意，是清代臺北府城五座城門中規模最大、裝飾最為講究的正門，昔日連通古亭、景美及深坑等山區茶葉與樟腦產地。日治初期城牆拆毀後，南門以圓環方式留存；1966 年在「重整市容」政策下，城樓與北門以外的其他城門相同，改建為鋼筋混凝土華北宮殿樣式，僅存清代石造拱門與石座。今日它矗立於愛國西路與公園路圓環中心，與鄰近的植物園、南門市場與中正紀念堂構成台北城南的歷史門廊。",
+    "highlights": [
+      "辨認南門石拱基座的尺度，比較它比其他城門更寬闊的通道比例",
+      "細看石座底部歷經百年車流與都市墊高後所形成的地面高差",
+      "結合捷運中正紀念堂站與南門市場散步路線，感受古今商業動線的延續"
+    ],
+    "questions": [
+      "清代府城五門之中，為何南門（麗正門）在尺度上被規劃為最宏偉的門戶？",
+      "在古蹟保存觀念尚未成熟時進行的「風格改建」，今日該如何重新詮釋它的歷史價值？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p4",
+    "name": "重熙門（小南門）",
+    "wiki": "臺北府城小南門",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1884,
+    "yearLabel": "1884",
+    "lat": 25.0355,
+    "lng": 121.5096,
+    "tags": [
+      "城門",
+      "清代",
+      "國定古蹟"
+    ],
+    "summary": "唯一保留廊柱迴廊造型的府城小門，見證板橋林家與艋舺族群平衡。",
+    "story": "重熙門（小南門）是清末臺北府城唯一非官方主軸、而是由板橋林本源家族捐資興建的城門。當時林家為了便利自板橋渡過新店溪往返城內，並減少進入艋舺與當地泉州族群的摩擦，特別在南門與西門之間加開小南門。它原本採用獨特的「廊柱式」輕巧設計，四面開敞有別於北門的封閉堡壘。1966 年同樣歷經華北宮殿樣式的樓閣改建，不過石基、門洞與「重熙門」匾額仍保留了最初的清代刻工，如今靜靜佇立於愛國西路與延平南路口的小巧安全島上。",
+    "highlights": [
+      "欣賞石拱門洞與上方華北式琉璃瓦樓閣形成的歷史層疊感",
+      "回想清代城門的位置，推測它如何直接串聯板橋渡口與城內宅邸",
+      "順遊旁邊的延平南路，連結中山堂與西門町生活圈"
+    ],
+    "questions": [
+      "地方仕紳（板橋林家）捐建城門，反映出清末臺北盆地怎樣的族群與商業版圖？",
+      "重熙門原本的「廊柱式」設計與防禦導向的北門相比，透露出什麼不同的功能定位？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p5",
+    "name": "總統府",
+    "wiki": "中華民國總統府",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1919,
+    "yearLabel": "1919",
+    "lat": 25.04,
+    "lng": 121.5119,
+    "tags": [
+      "日治建築",
+      "國定古蹟"
+    ],
+    "summary": "百年紅磚中央塔樓建築，從臺灣總督府轉化為民主憲政權力核心。",
+    "story": "總統府前身為日治時期臺灣總督府，由長野宇平治設計初案、森山松之助定稿修改，自 1912 年動工至 1919 年落成，是當時東亞極具代表性的大型紅磚鋼骨構造。平面呈「日」字形，中央高聳 60 公尺的塔樓不僅是當時全臺最高建築，也承載著帝國統治的視覺威儀。1945 年二戰末期曾遭美軍轟炸重創，戰後經修復後於 1949 年底成為中華民國總統府。從總督府、威權時代的戒嚴象徵到解嚴後的公民廣場與開放參觀，這座紅磚建築見證了臺灣超過一世紀的政體演變。",
+    "highlights": [
+      "觀察外牆經典的「辰野式」紅磚與灰白飾帶橫向交錯節奏",
+      "從凱達格蘭大道軸線正視中央塔樓與兩側拱廊的對稱比例",
+      "留意建築立面留存的修復痕跡與二戰空襲後的結構補強細節"
+    ],
+    "questions": [
+      "日治時期選擇以紅磚鋼骨高塔作為總督府意象，希望傳達什麼樣的空間權力訊息？",
+      "同一座建築從殖民政府總部轉化為民主總統府，其周邊廣場的日常使用發生了什麼變化？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p6",
+    "name": "監察院",
+    "wiki": "監察院廳舍",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1915,
+    "yearLabel": "1915",
+    "lat": 25.0468,
+    "lng": 121.5194,
+    "tags": [
+      "日治建築",
+      "國定古蹟"
+    ],
+    "summary": "臺北州廳舊址，擁有最華麗銅質圓頂與巴洛克圓柱立面的官署。",
+    "story": "監察院廳舍原為日治時期的「臺北廳舍」，後改稱「臺北州廳」，由總督府建築師森山松之助操刀設計，於 1915 年完工。它以極具張力的巴洛克風格著稱，正面轉角處矗立著宏偉的圓頂穹窿，覆以氧化後呈青綠色的銅皮瓦片，搭配愛奧尼克式巨柱、繁複山牆與高聳拱窗，成為當時臺北三線路周邊最令人驚嘆的官署建築。戰後曾由臺灣省行政長官公署短暫使用，後撥予監察院辦公迄今。近年透過修繕恢復屋頂天窗與內部木作，展現出百年公共建築的典雅工藝。",
+    "highlights": [
+      "在忠孝東路與中山南路口仰看青銅圓頂與轉角入口的戲劇性弧面",
+      "辨認外牆洗石子裝飾、破山牆雕飾與成對古典柱式細節",
+      "欣賞側面紅白條紋磚砌長廊與圓拱窗帶來的光影韻律"
+    ],
+    "questions": [
+      "為什麼日治中期的大型公共建築偏愛華麗的巴洛克圓頂與古典柱式？",
+      "若比較森山松之助參與的總統府與臺北州廳，兩者在建築轉角與量體處理上有何異同？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p7",
+    "name": "行政院",
+    "wiki": "行政院中央大樓",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1940,
+    "yearLabel": "1940",
+    "lat": 25.0468,
+    "lng": 121.5209,
+    "tags": [
+      "現代主義",
+      "國定古蹟"
+    ],
+    "summary": "原臺北市役所，展現日治末期簡潔俐落的現代主義官署語彙。",
+    "story": "行政院中央大樓原為 1940 年落成的「臺北市役所」（市政府），由井手薰主持設計。相較於 1910 年代華麗繁複的巴洛克官署，這棟建築已大幅轉向現代主義與折衷主義語彙，捨棄多餘雕塑，改以水平線條、淺色磁磚立面與簡潔比例塑造現代都會行政大樓的穩重感。戰後成為臺灣省行政長官公署與臺灣省政府所在地，1957 年省政府遷往中興新村後，改由行政院正式進駐。在緊鄰監察院與忠孝東路的街角，兩棟時代相差二十五年的建築恰好成為建築史演進的絕佳對照組。",
+    "highlights": [
+      "將行政院簡潔的現代主義立面與斜對面監察院巴洛克圓頂並置比較",
+      "觀察大樓主入口上方俐落的水平雨庇與幾何格狀開窗",
+      "留意建築採用的國防色系與北投窯廠面磚所具備的時代背景"
+    ],
+    "questions": [
+      "從 1915 年監察院到 1940 年行政院，建築裝飾大幅簡化背後有哪些戰爭與思潮因素？",
+      "為何淺色面磚與水平開窗會成為 1930 年代末期臺北官方與商用建築的新趨勢？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p8",
+    "name": "臺北賓館",
+    "wiki": "臺北賓館",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1901,
+    "yearLabel": "1901",
+    "lat": 25.0398,
+    "lng": 121.5152,
+    "tags": [
+      "日治建築",
+      "國定古蹟"
+    ],
+    "summary": "原臺灣總督官邸，結合法式馬薩屋頂與日式迴游庭園的國家迎賓館。",
+    "story": "臺北賓館前身為日治時期「臺灣總督官邸」，最初於 1901 年落成，後於 1911 年由森山松之助大規模改建為華麗的法式第二帝國式宮廷建築，配有搶眼的馬薩式斜屋頂、老虎窗與寬敞的歐式柱列陽台。其空間規劃巧妙採「洋和雙館」配置：前棟洋館作為宴客與外交接待舞台，後方則連接木造和館供總督起居，周圍環繞臺灣首座日式迴游式池泉庭園。1952 年《中日和約》便是於此簽署。如今作為國家重要迎賓場所，定期於指定假日免費開放民眾參觀。",
+    "highlights": [
+      "觀察洋館陡峭的法式石板瓦馬薩屋頂與巴洛克山牆泥塑",
+      "比較前庭歐式幾何噴泉花園與後院幽靜池泉假山庭園的東西方對比",
+      "從凱達格蘭大道圍牆望入，體會百年官邸在都市核心的隱密尺度"
+    ],
+    "questions": [
+      "為何日治高官官邸會在同一座莊園裡同時設置西式洋館與傳統日式和館？",
+      "這棟建築從殖民總督住宅轉變為國際外交與和平條約場域，賦予了它怎樣的雙重歷史意義？"
+    ],
+    "note": "平時為國賓接待場域，一般民眾需留意官方公布的每月主題開放日。",
+    "noteLevel": "info",
+    "image": ""
+  },
+  {
+    "id": "p9",
+    "name": "國立臺灣博物館（本館）",
+    "wiki": "國立臺灣博物館",
+    "district": "中正區",
+    "category": "文化",
+    "year": 1915,
+    "yearLabel": "1915",
+    "lat": 25.0428,
+    "lng": 121.515,
+    "tags": [
+      "博物館",
+      "國定古蹟"
+    ],
+    "summary": "臺灣歷史最悠久的自然史博物館，矗立於二二八公園軸線北端。",
+    "story": "國立臺灣博物館本館於 1915 年完工啟用，原為紀念兒玉源太郎總督與後藤新平民政長官所興建的「兒玉後藤紀念館」，由野村一郎設計。外觀採用莊重的希臘復興新古典主義樣式，正面六根多立克巨柱撐起三角形山牆，中央則覆蓋宏偉的羅馬式穹頂與彩色玻璃天窗。作為全臺歷史最悠久的博物館，其典藏涵蓋臺灣人類學、地學、動物學與植物學標本，記錄百餘年來自然與人文研究的累積。它也是「臺博系統」四座古蹟館舍的核心，讓百年博物館成為市民隨時走進的知識客廳。",
+    "highlights": [
+      "走進大廳仰望鑲嵌彩繪玻璃的圓頂，欣賞自然天光灑落大理石柱廊的層次",
+      "細看入口多立克石柱比例與山牆內細緻的徽章及花草浮雕",
+      "順道參觀館內「發現臺灣」常設展，串聯百年前博物學家的田野足跡"
+    ],
+    "questions": [
+      "為什麼早期博物學家習慣以古希臘神廟般的建築風格來興建自然史博物館？",
+      "在當代數位化時代，百年歷史博物館的實體標本與古蹟空間仍有哪些不可取代的魅力？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p10",
+    "name": "國立臺灣博物館古生物館（勸業銀行舊廈）",
+    "wiki": "勸業銀行舊廈",
+    "district": "中正區",
+    "category": "文化",
+    "year": 1933,
+    "yearLabel": "1933",
+    "lat": 25.0439,
+    "lng": 121.5142,
+    "tags": [
+      "博物館",
+      "恐龍"
+    ],
+    "summary": "昔日鋼筋混凝土銀行金庫，化身展出巨型恐龍骨架的古生物殿堂。",
+    "story": "位於臺博館本館斜對面的古生物館，原為 1933 年落成的「日本勸業銀行臺北支店」。建築由勸業銀行營繕課設計，外觀採厚重的仿古埃及與馬雅折衷柱列，巨大的弧形柱身、深簷陰影與淺褐色面磚展現出金融機構的穩健與神祕感。戰後改由臺灣土地銀行使用，2000 年代後期納入「首都核心區博物館計畫」，經修復後成為臺博館古生物館。挑高的銀行營業大廳如今懸掛與陳列著巨型特暴龍、黃河巨龍骨架標本，而厚重的鋼鐵金庫也轉型為土地銀行行史展間。",
+    "highlights": [
+      "站在襄陽路對側欣賞帶有古馬雅與新古典韻味的厚重柱列與獸首浮雕",
+      "進入挑高銀行大廳，體驗金融穹頂下仰望恐龍化石骨架的戲劇張力",
+      "走進厚重防盜鋼門後方，觀察昔日金庫保存帳簿與債券的空間機制"
+    ],
+    "questions": [
+      "將昔日封閉的金融金庫改造成面向大眾的古生物博物館，活化了哪些原本無法見光的建築特色？",
+      "建築師為何在銀行外觀上運用略帶古文明色彩的厚重石柱而非輕盈的現代玻璃帷幕？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p11",
+    "name": "國立臺灣博物館鐵道部園區",
+    "wiki": "臺灣總督府交通局鐵道部",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1919,
+    "yearLabel": "1919",
+    "lat": 25.0488,
+    "lng": 121.5106,
+    "tags": [
+      "鐵道",
+      "國定古蹟",
+      "博物館"
+    ],
+    "summary": "日治臺灣鐵道行政中樞，見證全島縱貫鐵路與現代運輸系統誕生。",
+    "story": "鐵道部園區座落於北門西側，曾是掌管全臺鐵路規劃、興建與營運的最高行政中樞。主建築廳舍於 1919 年落成，由森山松之助設計，採用下層磚造、上層木構的半木構造「都鐸式」風格，紅白相間的立面與八角形樓塔在臺北建築群中獨樹一格。園區同時保留了清代機器局石砌遺構、戰時防空洞、工務室與職員食堂等附屬設施。歷經多年修復後於 2020 年重新對外開放，透過 1:80 動態鐵道模型與歷史文物，完整訴說臺灣鐵道現代化與島嶼時空縮短的百年故事。",
+    "highlights": [
+      "辨認廳舍二樓「都鐸式」半木構造與精緻的木製天花板灰泥裝飾",
+      "尋訪清代臺北機器局遺留的石牆與戰時橢圓形防空洞構造",
+      "觀賞館內重現 1970 年代臺北車站周邊街景的大型動態鐵道模型"
+    ],
+    "questions": [
+      "從清代劉銘傳時期機器局到日治鐵道部，此處的交通樞紐地位如何塑造周邊臺北城西的發展？",
+      "鐵路貫通全島後，對臺灣當時的產業運輸、城市時間觀念與生活圈造成了哪些翻天覆地的變化？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p12",
+    "name": "國立臺灣博物館南門館",
+    "wiki": "南門工場",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1899,
+    "yearLabel": "1899",
+    "lat": 25.0332,
+    "lng": 121.515,
+    "tags": [
+      "日治建築",
+      "博物館"
+    ],
+    "summary": "全臺唯一公營樟腦與鴉片專賣工廠遺址，揭開山林經濟與專賣史。",
+    "story": "南門館原為 1899 年設立的「臺北製藥所」，後改組為「臺灣總督府專賣局臺北南門工場」，是日治時期臺灣唯一且規模最大的公營樟腦精製與鴉片加工基地。當年臺灣曾供給全球過半的樟腦，而這些來自全島山區腦灶的粗製原料，正是透過鐵道運至此處的「紅樓」倉庫與「小白宮」精製場進行分級與提煉。歷經修復後轉型為臺博館南門館，紅磚拱廊倉庫訴說著專賣制度的財政角色，並延伸出當代環境保育與食農教育的互動展覽。",
+    "highlights": [
+      "細看「小白宮」以唭哩岸石砌成的厚重外牆與防爆設計細節",
+      "走讀紅磚「紅樓」內重現的樟腦產製流程與百年前山林經濟地圖",
+      "漫步後方四百石水池，理解早期工廠儲水消防與今日生態滯洪的功能轉換"
+    ],
+    "questions": [
+      "日治時期的「樟腦」為何能成為支撐臺灣殖民財政與化學工業的戰略物資？",
+      "將帶有濃厚殖民專賣歷史的工場轉化為環境教育館舍，在敘事角度上有哪些巧妙安排？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p13",
+    "name": "郵政博物館",
+    "wiki": "郵政博物館",
+    "district": "中正區",
+    "category": "文化",
+    "year": 1966,
+    "yearLabel": "1966",
+    "lat": 25.0315,
+    "lng": 121.5158,
+    "tags": [
+      "博物館",
+      "通訊史"
+    ],
+    "summary": "保存清代海關郵票至現代智慧物流演變的臺灣通訊史殿堂。",
+    "story": "郵政博物館創立於 1966 年，1984 年遷至重慶南路與南海路交會的南海學園周邊大樓，是一座專注於郵政制度、書信文化與集郵藝術的專業博物館。館內珍藏清代大龍郵票、劉銘傳時期臺灣郵票、日治軍郵及各時期紀念郵票，並透過古代驛站模型、郵筒演變與現代自動分揀設備，呈現人與人之間傳遞訊息的技術演進。它不僅是集郵迷的聖地，也記錄著在即時通訊尚未普及的年代，紙本書信如何跨越海洋與山脈，承載家族記憶與社會交流。",
+    "highlights": [
+      "觀察不同時期的紅色、綠色郵筒造型與投遞功能區分演變",
+      "欣賞微縮郵票中結合臺灣地景、動植物與民間藝術的精緻設計",
+      "認識從清代「驛站」、人力腳夫到鐵道郵車與航空郵件的遞送變革"
+    ],
+    "questions": [
+      "在數位訊息秒傳的時代，實體郵票與明信片為何仍然具備收藏與文化象徵價值？",
+      "回看臺灣早期郵票上的圖案選材，它們反映了各個時代希望向世界傳達什麼形象？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p14",
+    "name": "中山堂",
+    "wiki": "臺北中山堂",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1936,
+    "yearLabel": "1936",
+    "lat": 25.0431,
+    "lng": 121.5097,
+    "tags": [
+      "國定古蹟",
+      "音樂"
+    ],
+    "summary": "原臺北公會堂，融合幾何現代設計與臺灣重大歷史轉折的見證地。",
+    "story": "中山堂前身為 1936 年落成的「臺北公會堂」，由總督府建築師井手薰設計，選址於昔日清代布政使司衙門舊址。建築採簡潔的現代折衷語彙，並引入具有防潮與隔熱功能的北投窯廠淺綠色國防面磚，當年可容納逾兩千人，是僅次於東京與大阪的日本大型公會堂。1945 年 10 月 25 日，臺灣光復受降典禮即在此舉行；此後也長期作為國民大會集會場所與藝文表演殿堂。堂內保存的黃土水雕塑《水牛群像》更是臺灣美術史上的無價瑰寶。",
+    "highlights": [
+      "近距離觀察建築外牆北投窯場出產的淺色釉面磚與幾何浮雕裝飾",
+      "欣賞內部梯廳鑲嵌的國寶雕塑——黃土水《水牛群像》原作複製品或原作展示區",
+      "坐在光復廳前廣場感受老城區與現代西門商圈交界的悠閒氛圍"
+    ],
+    "questions": [
+      "井手薰為何在公會堂設計中融入大量伊斯蘭與幾何圖紋，並棄用傳統的巴洛克華麗裝飾？",
+      "同一座建築從日治市民集會所、戰後受降與國大場域到今日藝文客廳，如何承載多元歷史記憶？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p15",
+    "name": "二二八和平公園",
+    "wiki": "二二八和平紀念公園",
+    "district": "中正區",
+    "category": "歷史",
+    "year": 1908,
+    "yearLabel": "1908",
+    "lat": 25.0406,
+    "lng": 121.515,
+    "tags": [
+      "紀念空間",
+      "日治建築"
+    ],
+    "summary": "臺灣第一座歐式現代公園，疊合殖民記憶、放送史與轉型正義地景。",
+    "story": "二二八和平公園始建於 1899 年、1908 年正式開園，原名「臺北公園」（俗稱新公園），是臺灣最早出現的現代化都會公園。園內層層疊合不同時代的遺跡：既有清代急公好義坊與黃氏節孝坊、日治時期的蒸氣火車頭「騰雲號」與銅牛，也有原臺北放送局（今臺北二二八紀念館）與中國古典式亭臺。1996 年更名為二二八和平公園，中央增設二二八和平紀念碑，讓這片市中心綠地不僅是市民散步休憩的場域，更成為臺灣社會直面歷史創傷、反思民主與和平的重要空間。",
+    "highlights": [
+      "尋找園內展示的清末臺灣首部蒸汽機車「騰雲號」與清代牌坊石刻",
+      "走訪原臺北放送局轉型的二二八紀念館，理解廣播媒體在歷史事件中的角色",
+      "沿著和平紀念碑的立方體動線行進，體會建築師以空間引導沉思的手法"
+    ],
+    "questions": [
+      "在這麼小的一座公園裡，為何會同時保存清代牌坊、日治銅牛、火車頭與當代紀念碑？",
+      "都市綠地同時作為日常休憩與歷史紀念空間時，設計上需要面對什麼樣的張力？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p16",
+    "name": "國立中正紀念堂",
+    "wiki": "中正紀念堂",
+    "district": "中正區",
+    "category": "文化",
+    "year": 1980,
+    "yearLabel": "1980",
+    "lat": 25.0346,
+    "lng": 121.5218,
+    "tags": [
+      "藝文地標",
+      "民主廣場"
+    ],
+    "summary": "藍白八角屋頂與兩廳院構成的宏大園區，當代臺北的民主與藝文樞紐。",
+    "story": "中正紀念堂於 1980 年完工啟用，由建築師楊卓成設計。主建築借鏡北京天壇與中山陵語彙，以潔白大理石壁面搭配藍色八角琉璃瓦寶頂，底座墊高 89 階象徵享年，前方對稱展開國家戲劇院與國家音樂廳，形成全臺最具規模的現代中式紀念園區。2007 年主牌樓改題「自由廣場」，兩廳院與廣闊中軸廣場也隨之成為國際藝術表演、民主學運與市民日常晨運交會的舞台。從威權紀念地景轉化為開放多元的公共藝文空間，見證臺灣民主化的動態歷程。",
+    "highlights": [
+      "觀察主堂藍白配色、八角屋頂與左右兩廳院金黃琉璃瓦的色彩秩序",
+      "走過高聳的「自由廣場」牌樓，回望廣場兩側庭園的水池與白牆紅花",
+      "於黃昏時分欣賞市民在廣場練舞、散步與劇院外牆倒影交錯的日常風景"
+    ],
+    "questions": [
+      "建築師透過墊高臺基、寬闊中軸線與對稱語彙，在心理感受上創造出什麼效果？",
+      "威權時代遺留的大型紀念園區，在當代民主社會有哪些轉型與再詮釋的可能性？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p17",
+    "name": "國立歷史博物館",
+    "wiki": "國立歷史博物館",
+    "district": "中正區",
+    "category": "文化",
+    "year": 1955,
+    "yearLabel": "1955",
+    "lat": 25.0315,
+    "lng": 121.5112,
+    "tags": [
+      "博物館",
+      "南海學園"
+    ],
+    "summary": "戰後第一座國立博物館，紅牆綠瓦俯瞰植物園荷花池畔的藝術典藏。",
+    "story": "國立歷史博物館創立於 1955 年，是中華民國政府遷臺後設立的第一座國立博物館。館址最初借用日治時期的木造「商品陳列館」，1970 年改建為今日所見由紅牆與綠色琉璃瓦構成的明清宮殿風格建築，與臺北植物園大片荷花池相映成趣，構成南海學園最具詩意的畫面。館藏涵蓋河南博物館運臺文物、唐三彩、書畫名作以及常玉等華人現代藝術家經典。歷經大規模閉館整修後於 2024 年重新開館，導入當代修復技術與開放式動線，延續半世紀的藝術對話。",
+    "highlights": [
+      "從植物園荷花池對岸欣賞史博館紅牆綠瓦與木棧道的倒影構圖",
+      "細看重開後優化的自然採光展廳與新舊建材交融的細節",
+      "串聯隔壁的工藝中心與教育廣播電臺，一次走讀戰後「南海學園」文化聚落"
+    ],
+    "questions": [
+      "1970 年代博物館採用「紅牆綠瓦」宮殿造型，與當時臺灣的時代背景與文化政策有何關聯？",
+      "與旁邊的自然生態場域（植物園）為鄰，對美術館與歷史博物館的觀展體驗有何加分效果？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p18",
+    "name": "臺北植物園",
+    "wiki": "臺北植物園",
+    "district": "中正區",
+    "category": "自然",
+    "year": 1896,
+    "yearLabel": "1896",
+    "lat": 25.0321,
+    "lng": 121.5094,
+    "tags": [
+      "生態",
+      "日治建築"
+    ],
+    "summary": "臺灣最早成立的植物研究試驗園，鬧區裡保存超過兩千種植物的綠洲。",
+    "story": "臺北植物園源於 1896 年日治時期設置的「臺北苗圃」，1921 年正式改稱植物園，原本肩負著引進熱帶與亞熱帶經濟林木、培育橡膠與椰子樹種的科學實驗任務。佔地逾 8 公頃的園區內收集了超過兩千種植物，規劃為荷花池、裸子植物區、棕櫚科區與民俗植物區等主題。園內更保留了一座珍貴的清代古蹟「欽差行臺」（臺灣布政使司衙門遺構），見證百餘年前城市邊陲到現代文教核心的轉變，是臺北人四季賞荷、觀鳥與認識植物多樣性的自然教室。",
+    "highlights": [
+      "走訪隱身樹林間的清代「欽差行臺」，見證由西門搬遷重組的官署木構",
+      "比較百餘年樹齡的大王椰子林道、熱帶水生荷花池與蕨類生態區",
+      "在都會高樓包圍中觀察綠繡眼、黑冠麻鷺與五色鳥等都市常見鳥類"
+    ],
+    "questions": [
+      "為何日治初期要特別在臺北城南設立植物園，而非單純種植觀賞花草？",
+      "在氣候變遷加劇的當代，像臺北植物園這樣的老樹群對減緩都市熱島效應有何具體功能？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p19",
+    "name": "寶藏巖國際藝術村",
+    "wiki": "寶藏巖",
+    "district": "中正區",
+    "category": "文化",
+    "year": 1791,
+    "yearLabel": "1791",
+    "lat": 25.0113,
+    "lng": 121.5318,
+    "tags": [
+      "聚落",
+      "藝術",
+      "清代"
+    ],
+    "summary": "依山面河的百年寺廟與戰後眷村共生聚落，轉型為國際駐村藝術基地。",
+    "story": "寶藏巖以清乾隆年間（約 1791 年前後）創建的市定古蹟「寶藏巖寺」為核心，倚傍小觀音山坡、俯瞰新店溪畔。戰後大量隨軍來臺的退役榮民與城鄉移民沿著山坡依勢築屋，層疊出宛如山城迷宮般的非正式聚落。1990 年代原面臨全區拆除改建為公園的危機，在居民、文史學者與都市規劃師多年倡議下，創下臺灣以「聚落保存」與「原住居民共生」為原則的先例，於 2010 年成立國際藝術村。今日老屋窄巷間同時並存住民日常炊煙、當代裝置藝術與開放工作室。",
+    "highlights": [
+      "沿著蜿蜒陡峭的階梯穿梭紅磚屋瓦間，感受「依山築屋」的有機聚落空間",
+      "參訪核心古蹟寶藏巖寺，比對廟宇石雕與戰後混凝土拼貼增建的對比",
+      "站在靠河岸的防坡與露臺，眺望新店溪水域與永和水岸天際線"
+    ],
+    "questions": [
+      "面對違建爭議與居住記憶，寶藏巖「藝居共生」的模式為其他老舊聚落保存提供了什麼啟示？",
+      "藝術家的當代創作進駐到真實有人居住的社區後，雙方如何維持私密性與公共開放的平衡？"
+    ],
+    "note": "藝術村部分區域仍有原住居民生活，參觀時請放輕音量並尊重私人住宅範圍。",
+    "noteLevel": "info",
+    "image": ""
+  },
+  {
+    "id": "p20",
+    "name": "紀州庵文學森林",
+    "wiki": "紀州庵",
+    "district": "中正區",
+    "category": "文化",
+    "year": 1917,
+    "yearLabel": "1917",
+    "lat": 25.0212,
+    "lng": 121.5205,
+    "tags": [
+      "文學",
+      "日治建築"
+    ],
+    "summary": "新店溪畔日治料理亭離屋，經社區搶救轉化為臺北城南文學據點。",
+    "story": "紀州庵最初於 1917 年由日人平松德松創立，因位處新店溪畔風景清幽，成為日治時期臺北城南極負盛名的日式河岸料理亭，設有本館、離屋與別館。戰後建築改為省政府員工宿舍，許多文學作家曾在此附近街巷成長或居住，如王文興小說《家變》便曾以周邊環境為靈感。1990 年代本館與別館陸續毀於祝融，僅存唯一的三層樓改建後「離屋」木構建築；在社區與文學界積極搶救下，於 2004 年列為市定古蹟，並增建新館成為結合書店、茶館與文學講座的「紀州庵文學森林」。",
+    "highlights": [
+      "脫鞋走入保存良好的日式離屋，聞著榻榻米與檜木香氣體會昔日宴飲格局",
+      "觀察離屋與四周百年老榕、老楓樹共構的靜謐庭院空間",
+      "在新館文學書店瀏覽臺北城南作家群書單，感受周邊同安街與廈門街的文學脈絡"
+    ],
+    "questions": [
+      "昔日新店溪畔熱鬧的納涼泛舟料理亭文化，是如何隨著堤防築起與都市變遷而消逝的？",
+      "社區居民共同搶救一座瀕危木造宿舍並結合文學推廣，展現了什麼樣的公民保存力量？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p21",
+    "name": "關渡宮",
+    "wiki": "關渡宮",
+    "district": "北投區",
+    "category": "歷史",
+    "year": 1712,
+    "yearLabel": "1712",
+    "lat": 25.1189,
+    "lng": 121.4642,
+    "tags": [
+      "清代",
+      "信仰",
+      "河口"
+    ],
+    "summary": "北臺灣歷史最悠久的媽祖廟之一，鎮守淡水河與基隆河交會要衝。",
+    "story": "關渡宮建於清康熙五十一年（1712 年），原稱靈山廟，是北臺灣歷史最悠久的媽祖廟之一，與北港朝天宮、鹿港天后宮並列為三大媽祖廟代表。它依偎靈山小丘，俯瞰淡水河與基隆河匯流出海的關渡平原隘口，三百多年來庇佑著往來福州、淡水與艋舺之間的商船與漁民。廟宇歷經多次重修擴建，最負盛名的是貫穿山壁的「古佛洞」與「財神洞」雕塑隧道，以及色彩繁麗的石柱龍雕與剪黏工藝，是結合宗教信仰、移墾史與河口地景的百年重鎮。",
+    "highlights": [
+      "走入穿鑿山岩而成的「古佛洞」，欣賞二十八天王與千手觀音精緻雕塑",
+      "觀察正殿石雕龍柱與交趾陶裝飾，體驗北臺灣傳統匠師的繁複技藝",
+      "登上後山靈山公園眺望點，一覽淡水河口、關渡大橋與觀音山的壯闊弧線"
+    ],
+    "questions": [
+      "關渡宮為何會選在淡水河與基隆河交會的山嘴處興建？這與航道和水患有何關聯？",
+      "廟宇從清代漁民航運守護神演變為當代大型宗教文化觀光據點，建築機能增加了哪些變化？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p22",
+    "name": "北投溫泉博物館",
+    "wiki": "北投溫泉博物館",
+    "district": "北投區",
+    "category": "文化",
+    "year": 1913,
+    "yearLabel": "1913",
+    "lat": 25.1365,
+    "lng": 121.5076,
+    "tags": [
+      "溫泉",
+      "日治建築",
+      "博物館"
+    ],
+    "summary": "曾為東亞最大公共浴場，融合英國都鐸紅磚與日式大廣間的溫泉地標。",
+    "story": "北投溫泉博物館前身為 1913 年落成的「北投公共浴場」，由森山松之助設計，參考日本伊豆山溫泉浴場形制，採一樓磚造浴池與二樓木造榻榻米大廣間的雙層配置，開幕當時號稱東亞最大公共溫泉浴場。大浴池周圍鑲嵌華麗的彩繪玻璃窗與羅馬式圓拱迴廊，呈現日治時期揉合東西方美學的休閒風尚。戰後浴場荒廢多時，1994 年在北投國小師生與社區居民共同搶救請願下免於拆除，1998 年修復開館成為北投溫泉文化的靈魂象徵。",
+    "highlights": [
+      "透過羅馬式圓拱走廊俯瞰大浴池與彩繪玻璃窗折射的水波光影",
+      "在二樓寬敞的木造「大廣間」遠望北投公園綠意，體會百年前泡湯休憩的節奏",
+      "細讀館內展示的「北投石」礦物發現史與北投臺語片電影文化資料"
+    ],
+    "questions": [
+      "為何一座 1990 年代差點被拆除的廢棄浴場，能靠著在地國小師生的田野調查逆轉命運？",
+      "北投石為何被列為全球少見以臺灣地名命名的礦物？它與溫泉化學成分有什麼關聯？"
+    ],
+    "note": "2026/11/9–2027/10 百年古蹟修復閉館，期間僅供外部建築景觀欣賞與園區導覽資訊查詢。",
+    "noteLevel": "warning",
+    "image": ""
+  },
+  {
+    "id": "p23",
+    "name": "臺北市立圖書館北投分館",
+    "wiki": "臺北市立圖書館北投分館",
+    "district": "北投區",
+    "category": "文化",
+    "year": 2006,
+    "yearLabel": "2006",
+    "lat": 25.1365,
+    "lng": 121.5063,
+    "tags": [
+      "綠建築",
+      "木構",
+      "圖書館"
+    ],
+    "summary": "臺灣首座鑽石級綠建築圖書館，如森林樹屋般隱入北投公園溪畔。",
+    "story": "啟用於 2006 年的北投分館，由九典聯合建築師事務所設計，是臺灣第一座獲得 EEWH 鑽石級綠建築標章的公共圖書館，並多次獲選全球最美圖書館之一。建築大量採用經過永續認證的北美與加拿大木材，結合深挑簷木格柵、落地窗借景與斜坡草皮綠屋頂，巧妙減少空調耗能並回收雨水供植物灌溉與廁所沖水。全館巧妙跨越在北投公園林蔭與北投溪畔之間，讓閱讀不再只是封閉的室內行為，而是能隨四季聆聽蟲鳴與磺泉水聲的感官體驗。",
+    "highlights": [
+      "觀察屋頂覆蓋草皮的隔熱層與屋簷下方太陽能光電板的整合設計",
+      "漫步一至三樓戶外陽台閱讀區，近距離感受木格柵遮陽與林蔭微氣候調節",
+      "比對鄰近 1913 年的北投溫泉博物館，欣賞百年間兩代木構公共建築的對話"
+    ],
+    "questions": [
+      "這座木造圖書館在潮濕且充滿微酸性硫磺氣體的北投環境中，如何維護結構與金屬五金？",
+      "建築師透過哪些被動式節能設計（Passive Design），大幅降低了室內照明與空調的電力依賴？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p24",
+    "name": "地熱谷",
+    "wiki": "地熱谷",
+    "district": "北投區",
+    "category": "地質",
+    "year": 1894,
+    "yearLabel": "約 250 萬年前",
+    "lat": 25.138,
+    "lng": 121.5116,
+    "tags": [
+      "火山",
+      "溫泉",
+      "青磺泉"
+    ],
+    "summary": "大屯火山群最具代表性的硫磺蒸汽坑谷，孕育珍稀放射性青磺泉。",
+    "story": "地熱谷是大屯火山群地熱活動最活躍的天然出口之一，昔稱「地獄谷」或「鬼湖」，因終年磺煙瀰漫、水色呈夢幻翡翠碧綠而聞名。谷底湧出的泉水屬於強酸性硫酸鹽氯化物泉（俗稱青磺泉），pH 值僅約 1 至 2，水溫高達 65 至 80 度，是全球極少數能沉澱形成稀有礦物「北投石」的特殊地質環境。早年民眾曾在此煮溫泉蛋，1994 年起為保護水質與避免燙傷危險改建為景觀步道，如今成為北投溪生態與火山地熱教育的核心教室。",
+    "highlights": [
+      "觀察蒸汽繚繞的碧綠池水與岩縫中不斷翻湧的微酸性熱泉氣泡",
+      "沿著環湖棧道尋找北投石生成環境解說，認識硫磺沉積與溫泉菌的色彩",
+      "留意周圍山壁耐酸耐高溫的特殊植物（如溫泉芒與硫磺地衣）"
+    ],
+    "questions": [
+      "為什麼北投溪與地熱谷的青磺泉能孕育出全球僅在北投與日本秋田玉川發現的北投石？",
+      "強酸性溫泉水長期流經河床，對周邊岩石侵蝕與溪流水生生態有什麼顯著影響？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p25",
+    "name": "硫磺谷地熱景觀區",
+    "wiki": "硫磺谷",
+    "district": "北投區",
+    "category": "地質",
+    "year": 1895,
+    "yearLabel": "火山活動遺址",
+    "lat": 25.1391,
+    "lng": 121.5256,
+    "tags": [
+      "火山",
+      "溫泉",
+      "採礦史"
+    ],
+    "summary": "昔日清代郁永河採硫的壯闊爆裂口谷地，今日供應北投白磺溫泉源頭。",
+    "story": "硫磺谷位於陽明山國家公園西南側，是一座由大屯火山群後火山活動與岩層熱液蝕變所形成的巨大凹谷，清代文豪郁永河在康熙三十六年（1697 年）撰寫《裨海紀遊》記載的採硫場域，便極可能鄰近此一帶。由於地下強烈的硫化氫與水氣作用，周圍安山岩被漂白蝕變成乳白色與淺黃色，空氣中瀰漫著濃厚的硫磺氣味。谷內設有人工截流泡腳池與觀景步道，並肩負著將天然山泉水與地熱蒸汽混合成溫潤「白磺泉」、輸送給新北投各大溫泉館的重要任務。",
+    "highlights": [
+      "站在高處俯瞰呈凹盆狀的地熱爆裂口地形與被酸氣漂白的裸露岩壁",
+      "細看谷底人工鑿井與熱氣管線，理解「白磺泉」如何由人工導入山泉水製成",
+      "回想郁永河三百多年前在此煎熬硫磺的場景，感受礦業與地質史的交織"
+    ],
+    "questions": [
+      "硫磺谷生成的「白磺泉」與地熱谷自然湧出的「青磺泉」，在形成機制與酸鹼值上有何差異？",
+      "火山熱液作用如何將原本深灰堅硬的安山岩，逐漸改變成鬆散脆弱的白色黏土礦物？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p26",
+    "name": "龍鳳谷地熱景觀區",
+    "wiki": "龍鳳谷",
+    "district": "北投區",
+    "category": "地質",
+    "year": 1895,
+    "yearLabel": "火山地熱谷",
+    "lat": 25.1419,
+    "lng": 121.5299,
+    "tags": [
+      "火山",
+      "溫泉",
+      "步道"
+    ],
+    "summary": "與硫磺谷毗鄰的雙重噴氣孔谷地，保留清末至戰後人工採硫痕跡。",
+    "story": "龍鳳谷與硫磺谷僅隔著一座山嶺相望，共同構成大屯火山群最親民的火山地熱觀察帶。谷內分布著數處噴氣孔、溫泉露頭與黃色硫磺結晶，也是昔日北投白磺溫泉的主要供應區。從 17 世紀郁永河到日治時期的德記硫磺場，人們曾在這裡透過挖鑿土坑、導入磺氣凝結的方式開採硫磺，作為製造火藥與農業藥劑的原料。今日沿著木棧道深入谷地，可以安全地近距離觀察水汽呼嘯與岩層風化色帶，見證天然地熱能量持續雕塑地表。",
+    "highlights": [
+      "比較龍鳳谷噴氣孔周邊凝結的鮮黃色天然硫磺結晶與周圍赭紅色氧化鐵",
+      "沿行義路旁步道下探溫泉源頭管線網絡，認識現代溫泉產業的取水系統",
+      "搭配鄰近的硫磺谷遊憩區與泉源路，形成一條完整的「火山採硫地質走廊」"
+    ],
+    "questions": [
+      "在沒有現代化學工業前，為何硫磺會成為清代與日治時期極受重視的戰略礦產？",
+      "噴氣孔附近的岩石為何同時出現乳白、鵝黃與鐵鏽紅等多重色彩？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p27",
+    "name": "小油坑遊憩區",
+    "wiki": "小油坑",
+    "district": "北投區",
+    "category": "地質",
+    "year": 1985,
+    "yearLabel": "後火山地形",
+    "lat": 25.1766,
+    "lng": 121.5476,
+    "tags": [
+      "火山",
+      "崩塌地形",
+      "國家公園"
+    ],
+    "summary": "七星山西北麓的震撼後火山景觀，見證噴氣孔、硫磺結晶與崩塌壁面。",
+    "story": "小油坑位於七星山西北麓海拔約 805 公尺處，是大屯火山群中最具視覺震撼力的後火山活動地質景觀區。巨大馬蹄形凹谷源於地下高溫熱氣與酸性流體長期侵蝕安山岩層，導致山坡軟化崩塌而形成。現場可聽到噴氣孔發出宛如蒸汽火車般的低吼聲，陣陣富含硫化氫的白煙衝向天際，岩縫間層層堆疊著針狀黃色硫磺結晶。由於地處東北季風迎風面，此處終年雲霧繚繞，高硫環境僅能讓箭竹與耐酸芒草紮根，構成宛如異星球的生態地貌。",
+    "highlights": [
+      "近距離聽取噴氣孔嘶吼聲並辨認噴口邊緣針狀的亮黃色昇華硫磺結晶",
+      "從觀景平台俯視巨大的馬蹄形崩塌碗狀谷地，理解火山熱液蝕變的作用",
+      "沿七星山登山口遠望金山、竹子湖方向，感受海陸氣流翻越山稜的瞬間"
+    ],
+    "questions": [
+      "小油坑的巨大凹谷是「最近一次火山爆炸」造成的嗎？還是熱液侵蝕崩塌的結果？",
+      "高海拔強風與酸性煙霧雙重壓力下，當地箭竹與芒草發展出什麼適應策略？"
+    ],
+    "note": "山區氣溫較平地低約 5°C 且風勢強勁，建議攜帶防風衣物與留意硫磺煙霧風向。",
+    "noteLevel": "info",
+    "image": ""
+  },
+  {
+    "id": "p28",
+    "name": "大屯山主峰",
+    "wiki": "大屯山",
+    "district": "北投區",
+    "category": "地質",
+    "year": 1937,
+    "yearLabel": "約 250 萬年前",
+    "lat": 25.1765,
+    "lng": 121.5221,
+    "tags": [
+      "火山",
+      "觀景",
+      "步道"
+    ],
+    "summary": "海拔 1,092 公尺的錐狀火山群峰，飽覽雲海、台北盆地與淡水河口。",
+    "story": "大屯山主峰標高 1,092 公尺，是構成大屯火山群的核心錐狀火山之一，大約在 250 萬年前開始劇烈噴發形成。其熔岩主要由安山岩組成，因黏稠度較高而堆疊出渾厚雄偉的山體輪廓，周邊環繞大屯西峰、南峰與面天山等寄生火山與火山口。受東北季風強烈吹拂影響，山頂難以生長高大喬木，取而代之的是一望無際的矮箭竹與五節芒草坡。每逢秋冬之際，大屯山不僅是欣賞金色芒海與低空雲海的攝影勝地，更能從山頂清晰俯瞰整個臺北盆地的斷層盆地構造。",
+    "highlights": [
+      "登上助航站觀景台，同時辨識臺北盆地、淡水河口與觀音山火山體",
+      "在秋冬季節漫步大屯山芒草大道，體驗東北季風塑造的草原坡景",
+      "觀察稜線裸露的安山岩塊，與盆地邊緣的砂頁岩沉積地層作對比"
+    ],
+    "questions": [
+      "站在大屯山主峰向南望去，如何分辨臺北盆地的邊界與對岸觀音山的獨立火山錐？",
+      "為何海拔僅一千公尺左右的大屯山頂，卻呈現出近似臺灣三千公尺高山的矮草原景觀？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p29",
+    "name": "竹子湖",
+    "wiki": "竹子湖",
+    "district": "北投區",
+    "category": "自然",
+    "year": 1923,
+    "yearLabel": "1923",
+    "lat": 25.1731,
+    "lng": 121.5356,
+    "tags": [
+      "火山",
+      "堰塞湖",
+      "農業"
+    ],
+    "summary": "熔岩阻塞形成的古老火山堰塞湖谷，臺灣蓬萊米發源地與海芋花海。",
+    "story": "竹子湖位於大屯山與七星山之間，雖名為「湖」，實則是約 35 萬年前火山噴發的熔岩流堵塞溪谷後形成的「火山堰塞湖」，後因湖水切穿溢流乾涸，留下肥沃的盆地濕土。1923 年日治時期農學家磯永吉與末永仁看中此處涼爽多霧且封閉的氣候，在此成功試種改良出適合臺灣氣候的「臺中 65 號」——也就是日後改寫臺灣飲食史的「蓬萊米」原種田。今日水田轉型為四季海芋、繡球花與高山蔬菜園區，在火山群峰懷抱中保留了珍貴的農業地景。",
+    "highlights": [
+      "從觀景平台俯瞰被大屯山、七星山與小觀音山環抱的平緩堰塞湖盆地",
+      "探訪「蓬萊米原種田故事館」石砌舊倉庫，認識臺灣稻米品種革命",
+      "於春季海芋與初夏繡球花季沿著水車寮步道觀察農村水圳系統"
+    ],
+    "questions": [
+      "為何日治時期農學家會選中海拔 600 多公尺、封閉多霧的竹子湖來改良稻米品種？",
+      "從昔日火山堰塞湖、蓬萊米試驗場到今天的觀光花田，地形條件如何決定土地利用方式？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p30",
+    "name": "關渡自然公園",
+    "wiki": "關渡自然公園",
+    "district": "北投區",
+    "category": "自然",
+    "year": 2001,
+    "yearLabel": "2001",
+    "lat": 25.118,
+    "lng": 121.4718,
+    "tags": [
+      "濕地",
+      "候鳥",
+      "生態"
+    ],
+    "summary": "臺北都會邊緣最珍貴的淡水河口濕地，東亞澳候鳥遷徙的重要驛站。",
+    "story": "關渡自然公園位處淡水河與基隆河交會的關渡平原西南隅，佔地 57 公頃，是臺北都會區保存最完整的河口淡鹹水交會濕地生態系。這裡早期是潮間帶水田與紅樹林交錯的自然地帶，後在保育團體歷經十多年推動下，於 1996 年設立保護區並委由社團法人台北市野鳥學會經營管理，2001 年正式開園。園區融合淡水池、草澤、泥灘地與人工水田等多元棲地，每年秋冬吸引成千上萬的小水鴨、蒼鷺、琵琶鷺等過境與度冬候鳥駐足，展現人與濕地共存的都市保育典範。",
+    "highlights": [
+      "走進高架賞鳥小屋，透過單筒望遠鏡近距離觀察草澤水鳥覓食與理羽",
+      "在潮間帶木棧道認識彈塗魚、招潮蟹與水筆仔胎生苗的適應奧秘",
+      "理解園區如何利用低窪濕地滯洪與淨化都市溪水的自然調節功能"
+    ],
+    "questions": [
+      "關渡濕地位於兩大河流交會且受潮汐影響的環境，為何能創造出比單純淡水湖更高的生物多樣性？",
+      "在房地產開發壓力龐大的臺北盆地裡，保留一大片濕地公園對城市防災有何具體幫助？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p31",
+    "name": "新北投車站",
+    "wiki": "新北投車站",
+    "district": "北投區",
+    "category": "歷史",
+    "year": 1916,
+    "yearLabel": "1916",
+    "lat": 25.137,
+    "lng": 121.5005,
+    "tags": [
+      "鐵道",
+      "日治建築"
+    ],
+    "summary": "淡水線支線唯一留存的百年木造驛站，歷經彰化流浪後風光返鄉。",
+    "story": "新北投車站建於 1916 年，最初為日本政府因應北投溫泉觀光人潮興盛，從淡水線北投站分出支線而設的終點木造驛站。建築最迷人的特徵是屋頂兩側罕見的「3+1 組合老虎窗」、精雕細琢的簷下托木雕花與銅質屋瓦，散發濃郁的溫泉度假氣息。1988 年臺鐵淡水線停駛改建捷運後，老站體被以象徵性價格賣給彰化臺灣民俗村。經過北投居民十餘年積極奔走與「返鄉運動」，終於在 2017 年在原址鄰近的七星公園重組落成，成為地方記憶凝聚的動人案例。",
+    "highlights": [
+      "數一數屋頂側邊極具特色的「3+1」老虎窗數量與精緻的木造牛腿雕花",
+      "觀察車廂展區與鐵軌遺跡，回味昔日蒸汽火車直達溫泉鄉的歲月",
+      "閱讀站內「車站返鄉紀事」展覽，理解社區自發性文資保存的過程"
+    ],
+    "questions": [
+      "一座建築被異地拆解保存了近三十年，為何北投居民仍堅持必須讓它「回到家鄉」？",
+      "與主線車站相比，專門為了「溫泉旅遊」興建的支線車站有哪些不同的建築氣質？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p32",
+    "name": "梅庭",
+    "wiki": "梅庭",
+    "district": "北投區",
+    "category": "文化",
+    "year": 1930,
+    "yearLabel": "1930",
+    "lat": 25.1372,
+    "lng": 121.5085,
+    "tags": [
+      "溫泉",
+      "日治建築",
+      "文學"
+    ],
+    "summary": "一代草聖于右任避暑居所，揉合洋風磚牆、日式木屋與戰時防空洞。",
+    "story": "梅庭建於 1930 年代末期，曾是民國時期書法大師、「一代草聖」于右任先生在臺北北投的避暑別莊。建築依傍北投溪畔山坡而建，呈現有趣的「雙層混合構造」：上層為典雅的日式檜木起居空間與緣側迴廊，下層則採堅固的鋼筋混凝土，並因應二戰末期的空襲威脅築有厚實的地下防空避難室。庭院老樹蒼鬱、門柱保留于右任親題的「梅庭」草書墨寶。作為少數完整見證北投溫泉宅邸生活美學與戰時防禦史的歷史建築，它串起溫泉公園與地熱谷的靜謐散步軸線。",
+    "highlights": [
+      "欣賞大門石柱上于右任先生親題「梅庭」二字蒼勁瀟灑的草書筆韻",
+      "對比上層開放清幽的日式木造簷廊與下層厚實防空避難室的機能差異",
+      "留意建築臨北投溪一側的垂直窗比例與城垛意象的磚石排水細節"
+    ],
+    "questions": [
+      "為什麼 1930 年代末期興建的溫泉別莊，必須在底層特別納入鋼筋混凝土防空避難空間？",
+      "結合溫泉溪景與書法藝術家宅邸，如何形塑北投異於市區的文人休閒氣質？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p33",
+    "name": "大龍峒保安宮",
+    "wiki": "大龍峒保安宮",
+    "district": "大同區",
+    "category": "歷史",
+    "year": 1742,
+    "yearLabel": "1742",
+    "lat": 25.0732,
+    "lng": 121.5156,
+    "tags": [
+      "清代",
+      "國定古蹟",
+      "修復"
+    ],
+    "summary": "榮獲聯合國亞太文化資產保存獎的百年古廟，工藝與民間修復典範。",
+    "story": "大龍峒保安宮肇建於 1742 年（初為木造草寮），供奉泉州同安移民帶來的醫神保生大帝，至 1804 年起逐步擴建為宏偉的三殿兩廊格局，與艋舺龍山寺、清水巖祖師廟合稱臺北三大古廟。其建築精妙之處在於 1917 年大修時採用的「對場作」競藝制度，讓兩組頂尖匠師分別負責左右兩側的木雕、彩繪與剪黏，展現互別苗頭的極致工藝。1995 年起廟方自主投入長期科學化古蹟修復，於 2003 年獲頒聯合國教科文組織亞太文化資產保存獎，成為全臺民間自主文資保存的最高典範。",
+    "highlights": [
+      "細看三川殿與正殿左右兩側的木雕樑枋與石獅，尋找「對場作」匠師不同的風格線索",
+      "欣賞前殿外牆潘麗水大師手繪的精緻彩繪壁畫與交趾陶人物故事",
+      "認識廟方捨棄拆舊建新、堅持傳統工法與現代科學檢測並行的修復歷程"
+    ],
+    "questions": [
+      "當年廟方採用「對場作」讓不同匠師團隊競技，對廟宇的藝術品質與工期造成了什麼影響？",
+      "保安宮由民間董事會主導並獲得國際古蹟修復大獎，給臺灣其他歷史建築保存什麼啟發？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p34",
+    "name": "臺北孔子廟",
+    "wiki": "臺北孔子廟",
+    "district": "大同區",
+    "category": "文化",
+    "year": 1930,
+    "yearLabel": "1930",
+    "lat": 25.0725,
+    "lng": 121.5162,
+    "tags": [
+      "儒學",
+      "傳統建築"
+    ],
+    "summary": "泉州大師王益順設計的典雅學宮，不設塑像與彩繪門神的文化聖殿。",
+    "story": "清代臺北府原有官建孔廟，但在日治初期被改作軍營與學校用地而毀棄。1925 年大龍峒仕紳陳培根與辜顯榮等人發起募資重建，特別禮聘泉州惠安溪底派名匠王益順主持整體設計，於 1930 年完工主體，並將大龍峒的文教傳統延續至今。不同於一般民間道教廟宇，臺北孔廟處處體現儒家克己與簡潔精神：山門不繪門神、樑柱不寫對聯以示「無人敢在孔子面前賣弄文章」，正殿大成殿僅供奉神位而不設塑像。每年 9 月 28 日的釋奠典禮與八佾舞更是臺北最莊嚴的傳統儀典。",
+    "highlights": [
+      "留意大成殿門板飾有 108 枚凸出門釘（象徵天罡地煞與最高禮制），取代民間彩繪門神",
+      "仰望屋頂剪黏交趾陶的「通天筒」（藏經筒），理解秦代焚書坑儒後護書的典故",
+      "感受泮池、萬仞宮牆與黌門構成的軸線空間，體會傳統書院進學的層次感"
+    ],
+    "questions": [
+      "為什麼臺北孔廟在建築裝飾上「故意留白」——不設神像、不畫門神、柱上不刻對聯？",
+      "日治時期由臺灣民間仕紳集資重建孔廟，背後蘊含了怎樣的文化認同與教育期許？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p35",
+    "name": "臺北霞海城隍廟",
+    "wiki": "臺北霞海城隍廟",
+    "district": "大同區",
+    "category": "歷史",
+    "year": 1859,
+    "yearLabel": "1859",
+    "lat": 25.0558,
+    "lng": 121.5101,
+    "tags": [
+      "清代",
+      "大稻埕",
+      "信仰"
+    ],
+    "summary": "面積雖小卻香火極盛的百年古廟，凝聚大稻埕商幫與月老信仰。",
+    "story": "臺北霞海城隍廟建於 1859 年，源自清咸豐三年（1853 年）艋舺爆發激烈的「頂下郊拚」械鬥後，泉州同安人護持霞海城隍金身遷徙至大稻埕另立家園。廟宇佔地僅約四十餘坪，是臺北市知名的「袖珍型」大廟，但建築仍保留閩南傳統精巧結構，並長年維持大稻埕商業街區的凝聚力。1970 年代廟方增祀月下老人後，因靈驗傳聞迅速躍升為國際知名的祈求良緣聖地。每年農曆五月迎城隍祭典更是大稻埕最重要民俗盛事，展現百年商幫社群的旺盛活力。",
+    "highlights": [
+      "驚嘆這座面積僅四十多坪的小廟，如何以緊湊軸線容納眾神像與川流信眾",
+      "辨認廟外三川殿牆面的傳統交趾陶與歷史捐獻石碑，感受同安商幫網絡",
+      "結合迪化街南北貨、中藥材與茶葉老店，走讀廟口經濟與社區生活圈"
+    ],
+    "questions": [
+      "1853 年的「頂下郊拚」械鬥，如何間接促成了大稻埕的崛起與城隍廟的遷移？",
+      "為何這座傳統保護地方安全的城隍廟，會在戰後因「月老信仰」成功吸引跨世代與外籍遊客？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p36",
+    "name": "迪化街歷史街區",
+    "wiki": "迪化街",
+    "district": "大同區",
+    "category": "歷史",
+    "year": 1851,
+    "yearLabel": "1851",
+    "lat": 25.0566,
+    "lng": 121.51,
+    "tags": [
+      "清代",
+      "街屋",
+      "茶葉"
+    ],
+    "summary": "臺北現存最完整的百年南北貨商街，立面如百科般橫跨四個建築時代。",
+    "story": "迪化街起源於 1851 年林藍田開設的「林益順」商號，隨著淡水開港與臺灣烏龍茶、樟腦外銷興盛，迅速蛻變為全臺最重要的貿易與批發街市。長達數百公尺的街區宛如一座露天的臺灣街屋建築博物館，完整保留了清代簡樸的閩南式店屋、洋樓式山牆、1920 年代華麗繁複的巴洛克式牌樓，以及 1930 年代簡潔的現代主義洗石子立面。採「前店後倉、深長多進」的狹長格局便於淡水河碼頭卸貨與存貨。近年傳統布業、中藥材與文創咖啡廳巧妙共生，成為新舊融合的典範。",
+    "highlights": [
+      "抬頭辨識同一條街上的四種立面：閩南紅磚、洋樓拱圈、巴洛克雕飾與現代主義幾何線條",
+      "走進屈臣氏大藥房或開放式街屋，體驗「三進天井」採光通風的深長空間構造",
+      "比對中街的乾貨中藥氣味與北街（十連棟）寧靜悠遠的歷史商號氛圍"
+    ],
+    "questions": [
+      "為何迪化街的商行大多呈現「門面窄小、縱深極長」的細長條地塊比例？",
+      "這條街如何在保留老中藥與布匹批發機能的同時，避免完全被同質化的觀光紀念品店取代？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p37",
+    "name": "大稻埕碼頭",
+    "wiki": "大稻埕碼頭",
+    "district": "大同區",
+    "category": "歷史",
+    "year": 1860,
+    "yearLabel": "1860",
+    "lat": 25.0568,
+    "lng": 121.5067,
+    "tags": [
+      "清代",
+      "河港",
+      "貿易"
+    ],
+    "summary": "淡水開港後帶動臺灣茶金歲月的門戶，今日化身黃昏夕陽與河岸水廊。",
+    "story": "1860 年淡水開港通商後，大稻埕憑藉較艋舺更寬敞平整的河岸腹地與較不易淤積的水道，迅速取代艋舺成為北臺灣最大的國際貨物集散港。昔日來自北臺灣各地的茶葉、蔗糖與樟腦皆集中於此精製裝箱，再乘駁船順淡水河運至淡水外海換裝洋船銷往歐美與南洋，締造了輝煌的「茶金時代」。1980 年代淡水河淤淺與陸運取代水運，堤防高牆切斷了街區與河岸的視線；今日透過五號水門貨櫃市集與單車步道重整，碼頭重新成為臺北人賞落日、感受河港餘暉的熱點。",
+    "highlights": [
+      "走過五號水門（淡五號水門），感受昔日商街與碼頭被防洪堤防隔開的高差",
+      "在河濱廣場欣賞夕陽染紅淡水河面與遠方三重、蘆洲天際線的黃昏光景",
+      "順道查看碼頭周邊「唐山帆船」模型與茶箱貿易解說牌，串聯迪化街洋行故事"
+    ],
+    "questions": [
+      "從水運商港變成防洪堤防背後的城市邊緣，臺北在戰後為何逐漸「背向河流」發展？",
+      "1860 年代開港貿易引入的洋行與精製茶產業，如何形塑大稻埕開放多元的市民性格？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p38",
+    "name": "臺北當代藝術館",
+    "wiki": "台北當代藝術館",
+    "district": "大同區",
+    "category": "文化",
+    "year": 1921,
+    "yearLabel": "1921",
+    "lat": 25.0507,
+    "lng": 121.519,
+    "tags": [
+      "藝術",
+      "日治建築",
+      "博物館"
+    ],
+    "summary": "日治建成小學校紅磚校舍華麗轉身，全臺首座專營當代藝術的美術館。",
+    "story": "臺北當代藝術館（MoCA Taipei）座落於長安西路，其建築原為 1921 年落成的「建成尋常小學校」，由近藤十郎設計，屬於經典的日治紅磚與洋風木構雙層校舍。戰後一度作為臺北市政府舊廈使用長達數十年，直到 1994 年市府東遷信義區後，經文資保留與空間再造，於 2001 年改建為全臺第一座專注於當代藝術展覽與實驗創作的美術館，與旁邊仍在辦學的建成國中共享歷史建築量體，創造出「美術館與中學共居」的罕見都市景觀。",
+    "highlights": [
+      "欣賞正面入口對稱鐘樓、紅磚立面與洗石子線腳所散發的古典校園氛圍",
+      "體會將百年老建築教室隔間轉化為前衛錄像、裝置藝術展場的空間反差",
+      "留意建築兩翼後方緊鄰建成國中校園操場的獨特社區共構關係"
+    ],
+    "questions": [
+      "將帶有濃厚歷史記憶的紅磚小學轉化為專攻前衛實驗的當代藝術館，會激發出什麼視覺火花？",
+      "比起郊區全新興建的巨型美術館，位處市中心舊市府大樓的小尺度空間有什麼優劣勢？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p39",
+    "name": "臺灣新文化運動紀念館",
+    "wiki": "臺灣新文化運動紀念館",
+    "district": "大同區",
+    "category": "文化",
+    "year": 1933,
+    "yearLabel": "1933",
+    "lat": 25.0605,
+    "lng": 121.515,
+    "tags": [
+      "民權史",
+      "日治建築",
+      "博物館"
+    ],
+    "summary": "原臺北北警察署紅磚廳舍，保留扇形拘留室見證 1920 年代啟蒙運動。",
+    "story": "位於寧夏路與錦西街口的臺灣新文化運動紀念館，前身為 1933 年落成的「臺北北警察署」，專責管理當年臺灣知識份子最為活躍的大稻埕地區。建築外觀採簡潔俐落的流線型轉角與北投面磚，最令訪客震撼的是內部完整保留了當時極罕見的「扇形拘留室」與水牢，昔日蔣渭水、林獻堂與臺灣文化協會成員皆曾因推動社會啟蒙、議會請願與勞工運動而被監視甚至拘留於此。2018 年修復開館後，原代表殖民執法權力的警署轉化為回顧自由言論與新文化運動的紀念基地。",
+    "highlights": [
+      "走入罕見的「扇形放射狀拘留室」，觀察警察只需站在中心即可同時監控各間囚室的設計",
+      "在常設展中認識臺灣文化協會、《臺灣民報》與讀報社如何點燃民間啟蒙火種",
+      "觀察外牆弧形轉角立面與入口雨庇，比較 1930 年代日治警署的現代機能造型"
+    ],
+    "questions": [
+      "為何日本總督府特別在「大稻埕」設置專屬警察署，並採用具備高度監控效率的扇形牢房？",
+      "在曾經囚禁異議人士的警察廳舍裡展覽「言論自由與民權啟蒙」，產生了怎樣的歷史張力？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p40",
+    "name": "延平河濱公園",
+    "wiki": "延平河濱公園",
+    "district": "大同區",
+    "category": "自然",
+    "year": 1998,
+    "yearLabel": "1998",
+    "lat": 25.0609,
+    "lng": 121.5062,
+    "tags": [
+      "河濱",
+      "單車",
+      "生態"
+    ],
+    "summary": "串聯大稻埕碼頭至敦煌水門的寬闊水域綠帶，淡水河景與落日走廊。",
+    "story": "延平河濱公園沿著淡水河東岸延伸，北接敦煌疏散門與迪化污水處理廠跨堤平台，南連大稻埕碼頭，是臺北市最具都會親水活力的河濱綠帶之一。昔日此處屬於河道灘地與砂石碼頭，經歷多年防洪高灘地整治與人工生態植栽後，闢建為寬敞的自行車道、籃球場與大片草坪。近年隨著河岸光環境改造與跨堤視覺引導，此地成為市民傍晚跑步、騎車並欣賞淡水河倒映觀音山剪影的絕佳走廊，也讓人重新感受臺北市與淡水河長達數百年的地緣聯繫。",
+    "highlights": [
+      "在淡水河岸單車道體驗無遮蔽的河風與遠方觀音山、重陽大橋景觀",
+      "觀察高灘地耐淹水植物與汛期退水機制，認識河濱公園作為防洪緩衝帶的功能",
+      "黃昏時段由延平河濱一路漫步至大稻埕貨櫃市集，銜接夜色河岸生活"
+    ],
+    "questions": [
+      "臺北的河濱公園平常是休閒運動空間，颱風暴雨來臨時則轉化為什麼樣的防災設施？",
+      "要讓堤防內的老社區市民更常走出來親近河濱公園，跨堤動線設計可以如何優化？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p41",
+    "name": "國立故宮博物院",
+    "wiki": "國立故宮博物院",
+    "district": "士林區",
+    "category": "文化",
+    "year": 1965,
+    "yearLabel": "1965",
+    "lat": 25.1024,
+    "lng": 121.5485,
+    "tags": [
+      "博物館",
+      "藝術",
+      "建築"
+    ],
+    "summary": "依山而建的黃牆綠瓦東方藝術殿堂，典藏近七十萬件橫跨數千年珍品。",
+    "story": "國立故宮博物院外雙溪北部院區於 1965 年落成啟用，由黃寶瑜設計，採用中國傳統宮殿式建築語彙，黃色壁面與青綠色琉璃瓦在蔥鬱的山谷間氣勢非凡。館藏溯源於北京紫禁城、南京與多處清宮舊藏，戰後歷經艱險播遷抵臺，並先於臺中霧峰北溝山洞典藏十餘年後遷至士林外雙溪。全館擁有近七十萬件書畫、玉器、銅器與瓷器文物，除翠玉白菜與肉形石等家喻戶曉的人氣珍品外，近年更投入新故宮整建與數位典藏，讓古老文明與當代觀眾對話。",
+    "highlights": [
+      "自牌樓前廣場沿中軸拾級而上，體驗傳統宮殿依山勢層層推進的儀式感",
+      "比對不同朝代的陶瓷釉色（如汝窯天青釉）與青銅銘文工藝變化",
+      "順遊旁邊結合蘇州園林水池造景的「至善園」，感受山水畫意境的立體呈現"
+    ],
+    "questions": [
+      "故宮文物從北平、西南後方到臺中北溝山洞，最後落腳臺北外雙溪山麓的選址考量是什麼？",
+      "傳統帝王宮廷珍藏在當代民主與全球觀光脈絡下，如何轉化為更貼近日常的公共知識？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p42",
+    "name": "士林官邸",
+    "wiki": "士林官邸",
+    "district": "士林區",
+    "category": "歷史",
+    "year": 1950,
+    "yearLabel": "1950",
+    "lat": 25.0933,
+    "lng": 121.5315,
+    "tags": [
+      "官邸",
+      "園藝",
+      "國定古蹟"
+    ],
+    "summary": "日治園藝試驗所改建的總統官邸，如今蛻變為市民四季賞花名園。",
+    "story": "士林官邸現址原為日治時期設立的「臺北園藝試驗所士林支所」，負責熱帶果樹與蘭花培育。1950 年起成為已故前總統蔣中正與夫人宋美齡在臺長居二十六年的官邸，四周曾實施嚴密軍事管制與警衛哨戒，在臺北市民記憶中長期保持神祕色彩。正館採墨綠色灰泥外觀與中西折衷室內陳設，兼顧隱蔽防空與接待外賓機能。1996 年花園部分率先開放後成為知名的菊展與鬱金香花海基地，正館亦於 2011 年開放預約參觀，完成從禁區到公共文化園林的轉型。",
+    "highlights": [
+      "走訪中西折衷的二層墨綠色正館，留意當初配合防空偽裝考量的外牆配色",
+      "探索玫瑰園、中式庭園與西式幾何花壇交錯的園林格局及凱歌堂",
+      "在園區邊緣尋找早年保留的侍衛營房、防空設施與歷史園藝溫室"
+    ],
+    "questions": [
+      "士林官邸在冷戰時期為何刻意選在福山山腳並塗裝墨綠色外牆？",
+      "一座曾高度警戒的政治領袖宅邸全面對外開放後，如何在觀光賞花與歷史敘事間取得平衡？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p43",
+    "name": "芝山岩文化史蹟公園",
+    "wiki": "芝山岩",
+    "district": "士林區",
+    "category": "地質",
+    "year": 1895,
+    "yearLabel": "約 3,600 年前",
+    "lat": 25.1038,
+    "lng": 121.5301,
+    "tags": [
+      "貝塚",
+      "地質",
+      "遺址",
+      "清代"
+    ],
+    "summary": "全臺首處發現史前遺址的孤立砂岩小丘，藏有海相化石與古湖貝塚。",
+    "story": "芝山岩是聳立於士林平原中的一座獨立小丘，原為約兩千多萬年前沈積於海底的大寮層砂岩，因地殼隆起露出地表。數千年前臺北盆地還是一片半鹹水「古臺北湖」時，芝山岩宛如湖中小島，孕育出全臺第一個被發現的史前考古遺址（1895 年由日籍教師栗野傳之丞發現）。此地同時堆疊了大坌坑、芝山岩、圓山與植物園等多層史前文化，以及清代漳泉械鬥後的「隘門」與惠濟宮古廟、太陽石、洋蔥石與貝類化石等罕見景觀，堪稱縮影版的自然與人文寶庫。",
+    "highlights": [
+      "在步道岩壁尋找海浪侵蝕的「海蝕凹壁」、風化節理「洋蔥石」與海相貝類化石",
+      "穿越清代道光年間興建的「西隘門」石城，感受當年漳州移民防禦聚落的緊張感",
+      "走讀「考古探坑教室」，辨識距今數千年前古臺北湖畔先民遺留的貝塚與陶片層"
+    ],
+    "questions": [
+      "芝山岩岩壁上的海洋貝類化石，證明了兩千多萬年前這塊土地處於什麼樣的地質環境？",
+      "為什麼在小小的芝山岩一處，居然能同時發現史前多個文化層與清代防禦隘門？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p44",
+    "name": "臺北表演藝術中心",
+    "wiki": "臺北表演藝術中心",
+    "district": "士林區",
+    "category": "文化",
+    "year": 2022,
+    "yearLabel": "2022",
+    "lat": 25.0844,
+    "lng": 121.5245,
+    "tags": [
+      "現代建築",
+      "綠建築",
+      "劇場"
+    ],
+    "summary": "「貢丸米血」漂浮銀球地標，大都會建築事務所打造的實驗性巨型劇場。",
+    "story": "2022 年正式開幕的臺北表演藝術中心，座落於士林夜市旁的劍潭站出口，由荷蘭普立茲克獎建築師雷姆．庫哈斯領軍的大都會建築事務所（OMA）與姚仁喜共同實現。它顛覆傳統劇場封閉盒子的設計，將一座大劇院、一座多形式劇場與一座懸挑而出的銀色球形「球劇場」插入中央透明方體，被臺北人親切暱稱為「皮蛋豆腐」或「貢丸米血」。建築最創新的機構是可將大劇院與多形式劇場打通為單一「超級大劇場」，並設有一條深入後台技術區的免費「參觀迴路」，讓市民窺見劇場魔法。",
+    "highlights": [
+      "從劍潭站出口仰望懸掛在空中的銀色金屬球體與波浪玻璃帷幕立面",
+      "預約走訪貫穿建築內部的公共「參觀迴路」，透過玻璃窗一窺後台排練與燈光系統",
+      "感受建築架高底層形成遮蔭廣場後，如何銜接鄰近士林夜市的庶民生命力"
+    ],
+    "questions": [
+      "把傳統封閉昂貴的表演劇場「抬高在半空中」並留出街頭廣場，改變了藝術殿堂給人的什麼印象？",
+      "這座前衛造型在士林老夜市旁落成，最初引起哪些建築評論與在地認同上的有趣討論？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p45",
+    "name": "陽明山國家公園（擎天崗）",
+    "wiki": "擎天崗",
+    "district": "士林區",
+    "category": "自然",
+    "year": 1985,
+    "yearLabel": "熔岩階地",
+    "lat": 25.1667,
+    "lng": 121.5742,
+    "tags": [
+      "火山",
+      "草原",
+      "牛群"
+    ],
+    "summary": "熔岩流鋪展出的海拔 770 公尺綠毯階地，水牛漫步與金包里古道交匯。",
+    "story": "擎天崗昔稱「太陽谷」或「牛埔」，是一座由七星山噴發後的熔岩向北流出冷卻堆積而成的平緩「熔岩階地」。由於地勢開闊且受東北季風強烈吹拂，形成大面積矮化的類地毯草草原景觀。日治時期日本政府曾於此設立「大嶺峠牧場」放牧牛隻，戰後寄養水牛的傳統延續至今，黑褐色水牛悠閒嚼草的畫面成為陽明山最經典的明信片。此外，清代魚販肩挑漁獲自金山跨越山嶺前往士林販賣的「金包里大路（魚路古道）」便穿越此處，交織出草原牧歌與商旅古道史。",
+    "highlights": [
+      "沿著平緩的環形步道欣賞熔岩階地起伏與遠方竹篙山的圓潤火山錐",
+      "保持安全距離觀察自由放牧的野化水牛，留意牠們維持草原矮草地景的生態角色",
+      "尋找古道上的「城門」與土地公廟，感受昔日金山魚商翻越嶺頭的辛勞"
+    ],
+    "questions": [
+      "如果擎天崗從此不再有任何水牛吃草，這片翠綠矮草地經過數十年後會演變成什麼樣子？",
+      "「魚路古道」連接金山漁港與臺北士林，為何古代人願意頂著寒風翻越海拔七百公尺的山嶺？"
+    ],
+    "note": "請與園區水牛保持至少 20 公尺安全距離，切勿靠近拍照或餵食。",
+    "noteLevel": "info",
+    "image": ""
+  },
+  {
+    "id": "p46",
+    "name": "陽明山國家公園（冷水坑）",
+    "wiki": "冷水坑",
+    "district": "士林區",
+    "category": "地質",
+    "year": 1985,
+    "yearLabel": "堰塞湖谷地",
+    "lat": 25.1662,
+    "lng": 121.5635,
+    "tags": [
+      "火山",
+      "牛奶湖",
+      "溫泉"
+    ],
+    "summary": "相對低溫的弱酸性溫泉谷地與全臺罕見乳白色硫磺沉澱「牛奶湖」。",
+    "story": "冷水坑並非真的「冷水」，而是相對於七星山與北投動輒 60 至 90 度的熾熱硫磺泉，此地湧出的泉水溫度僅約 40 度，因而得名。地形上它同樣是七星山與七股山熔岩交匯堰塞形成的窪地，最令地質愛好者著迷的是步道旁的「牛奶湖」——臺灣唯一的天然硫磺沉澱池，泉水中游離的硫磺微粒混合乳白色硫化鐵懸浮物，讓整個池塘呈現出不真實的粉白色。這裡也曾是全臺極重要的天然硫磺礦場遺跡，並提供登山客免費體驗的泡腳池與公共溫泉浴室。",
+    "highlights": [
+      "登上牛奶湖觀景台，辨認乳白色池水背後的化學沉澱與火山氣體作用",
+      "體驗跨過菁山吊橋、沿冷水坑步道俯視整座冷卻熔岩盆地的開闊視野",
+      "觀察周遭硫磺溪流顏色與公共溫泉浴室裡微帶鐵鏽味的碳酸氫鹽溫泉水質"
+    ],
+    "questions": [
+      "牛奶湖呈現奇特的乳白色而非地熱谷的碧綠色，兩者在礦物微粒與pH值上有什麼差別？",
+      "同樣是大屯火山群的溫泉，為何冷水坑水溫會顯著低於鄰近的馬槽與小油坑？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p47",
+    "name": "雙溪公園",
+    "wiki": "雙溪公園",
+    "district": "士林區",
+    "category": "自然",
+    "year": 1974,
+    "yearLabel": "1974",
+    "lat": 25.0956,
+    "lng": 121.5318,
+    "tags": [
+      "園林",
+      "生態"
+    ],
+    "summary": "座落至善路與福林路口的古典中國園林，假山迴廊與大王蓮池景緻。",
+    "story": "雙溪公園落成於 1974 年，位於外雙溪流經士林、前往陽明山與故宮博物院的必經門戶。整體設計取法江南古典園林精髓，透過曲折長廊、漏窗、八角亭、九曲橋、人造瀑布假山與拱橋，將僅約兩公頃的三角畸零地營造出「步移景異、小中見大」的豐富層次。每逢夏秋季節，園內水池綻放大片巨大的「大王蓮」，葉片邊緣向上翻捲可承載數十公斤重量，加上錦鯉悠游與柳條垂水，不僅是經典婚紗攝影場域，也是前往故宮途中最富詩意的休憩綠洲。",
+    "highlights": [
+      "欣賞江南園林常用的漏窗與框景技法，觀察每一扇窗景如何切割出不同構圖",
+      "夏季走訪中央水池觀察直徑逾一公尺的大王蓮浮水構造與葉脈支撐力學",
+      "沿曲廊聆聽人工瀑布水聲，體會古典造園如何遮蔽外部福林路幹道喧囂"
+    ],
+    "questions": [
+      "中國古典園林講究「雖由人作，宛自天開」，雙溪公園如何用牆面與假山放大有限的空間感？",
+      "大王蓮巨大的圓盤葉片背面隱藏了什麼樣的葉脈結構，讓它能支撐遠超自身重量的負荷？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p48",
+    "name": "士林慈諴宮",
+    "wiki": "士林慈諴宮",
+    "district": "士林區",
+    "category": "歷史",
+    "year": 1796,
+    "yearLabel": "1796",
+    "lat": 25.0882,
+    "lng": 121.5256,
+    "tags": [
+      "清代",
+      "士林夜市",
+      "信仰"
+    ],
+    "summary": "清代遷建新街核心的媽祖古廟，坐鎮士林夜市喧囂人潮的百年心臟。",
+    "story": "士林慈諴宮最早於 1796 年創建於舊街（八芝蘭），但在 1859 年經歷劇烈的漳泉分類械鬥與大火焚毀後，地方仕紳決定將整個街市向南遷建至河岸較高處的「新街」，並於 1864 年重建慈諴宮作為新市集的精神中心。這座兩殿兩廊兩護室的傳統廟宇以「對場作」精心雕琢石柱與屋脊剪黏，極具藝術價值。百餘年來，環繞著廟埕發展出的攤商逐漸壯大為今日享譽國際的士林夜市，形成老廟莊嚴香煙與夜市鼎沸人氣緊密依存的獨特臺灣街景。",
+    "highlights": [
+      "欣賞廟前保存精緻的清代光緒年間石雕香爐、龍柱與對場作交趾陶裝飾",
+      "觀察士林市場「新街」棋盤格狀規劃如何以慈諴宮為核心向四方放射",
+      "體驗傍晚廟門燈火點亮、攤販陸續在廟埕前就位的庶民生活劇場"
+    ],
+    "questions": [
+      "1859 年械鬥燒毀舊街後，士林先民為何選擇以「媽祖廟」作為全新市鎮的幾何核心？",
+      "今日高度觀光化的士林夜市，對廟宇原本承載的地方凝聚功能帶來了哪些改變？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p49",
+    "name": "艋舺龍山寺",
+    "wiki": "艋舺龍山寺",
+    "district": "萬華區",
+    "category": "歷史",
+    "year": 1738,
+    "yearLabel": "1738",
+    "lat": 25.0372,
+    "lng": 121.4999,
+    "tags": [
+      "清代",
+      "國定古蹟",
+      "信仰"
+    ],
+    "summary": "臺北最負盛名的清代古剎，三進四合院融合泉州石雕與全臺唯一鑄銅龍柱。",
+    "story": "艋舺龍山寺肇建於清乾隆三年（1738 年），由泉州晉江、惠安、南安「三邑」移民集資自晉江安海龍山寺分靈而來，是臺北最早繁榮的河港市街——艋舺的宗教、議事與防衛中心。歷經大地震與多次重修，今日所見宏麗格局主要定型於 1920 年代泉州大匠王益順的設計，集結傳統彩繪、藻井與石雕工藝之大成。1945 年二戰空襲時正殿全毀，但觀世音菩薩神像卻奇蹟似安然無恙，成為信眾口耳相傳的傳奇。廟埕前聚集的青草巷與香火，構築出臺北最鮮明的庶民文化畫面。",
+    "highlights": [
+      "辨認三川殿前全臺極為罕見的一對「鑄銅蟠龍柱」（1920 年由洪坤福等匠師監鑄）",
+      "仰望正殿與拜殿華麗的螺旋蜘蛛結網藻井與精緻交趾陶剪黏屋脊",
+      "順遊西昌街「青草巷」，體驗百年廟口藥草知識與信仰生活的緊密交織"
+    ],
+    "questions": [
+      "早期渡海來臺的泉州三邑移民，為何將廟宇同時當作祭祀空間、商會據點與自衛中心？",
+      "在二戰轟炸摧毀正殿建築後，修復工程如何兼顧宗教信仰需求與古蹟藝術價值？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p50",
+    "name": "剝皮寮歷史街區",
+    "wiki": "剝皮寮歷史街區",
+    "district": "萬華區",
+    "category": "歷史",
+    "year": 1799,
+    "yearLabel": "1799",
+    "lat": 25.0368,
+    "lng": 121.5019,
+    "tags": [
+      "清代",
+      "街屋",
+      "電影"
+    ],
+    "summary": "清代煤炭與木材貿易古街，完整保存橫跨清領、日治與戰後的磚拱亭仔腳。",
+    "story": "剝皮寮歷史街區形成於清嘉慶四年（1799 年）前後，因緊鄰新店溪渡口與艋舺龍山寺，早期成為來自大漢溪與新店溪上游木材、煤炭與米糧集散地（地名一說源自「剝樹皮」或「剝獸皮」）。奇特的是，日治時期市區改正計畫將此街區劃為老松國小預定地，反而意外凍齡了整條清代古街免於拆除改建高樓。2009 年完成大規模修復開放後，紅磚牌樓厝、木製門板店屋與騎樓「亭仔腳」完整再現，並因電影《艋舺》取景與「臺北市鄉土教育中心」進駐而廣為人知。",
+    "highlights": [
+      "細看同一條街區裡清代矮窄店屋與日治洋風磚砌立面的高度與材質轉換",
+      "走進連綿的紅磚拱圈「亭仔腳」，感受臺灣多雨炎熱氣候催生的騎樓建築智慧",
+      "參觀街尾「臺北市鄉土教育中心」，認識日治公學校教育與老臺北庶民生活"
+    ],
+    "questions": [
+      "原本用來規劃成國小操場的「都市計畫限制」，為何反而成了古街完整保存的關鍵原因？",
+      "將歷史街區轉化為電影場景與免費文化展區後，如何維持它與真實社區日常生活的連結？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p51",
+    "name": "西門紅樓",
+    "wiki": "西門紅樓",
+    "district": "萬華區",
+    "category": "文化",
+    "year": 1908,
+    "yearLabel": "1908",
+    "lat": 25.0421,
+    "lng": 121.5067,
+    "tags": [
+      "日治建築",
+      "市場",
+      "藝文"
+    ],
+    "summary": "臺灣第一座官方興建公有紅磚市場，八角堂與十字樓轉型文創與劇場據點。",
+    "story": "西門紅樓（原稱「新起街市場」或「八角堂」）於 1908 年落成，由總督府建築師近藤十郎設計，是臺灣第一座由官方興建、完整規劃衛生給排水與攤位動線的公有零售市場。它突破傳統矩形建築，採罕見的「八卦形」入口主樓（八角堂）後方銜接「十字形」市場棟（十字樓），據稱暗寓鎮邪與四通八達之吉祥意涵。戰後曾轉為說書場、京劇茶樓與專映二輪片的「紅樓戲院」。2000 年後由臺北市文化局推動修復並引入文創品牌、同志友善戶外市集與河岸留言展演，躍升為西門町最具指標性的當代文化地標。",
+    "highlights": [
+      "從成都路廣場正視八角堂對稱紅磚外牆與上方深灰色三角形山牆屋頂",
+      "走進內部欣賞由八根鋼筋混凝土斜樑交織撐起的放射狀木桁架屋頂結構",
+      "感受後方十字樓市集與南廣場戶外餐酒街區交融的臺北夜間文創活力"
+    ],
+    "questions": [
+      "日治時期為何特別設計「八角堂＋十字樓」這種幾何造型作為公有菜市場的空間配置？",
+      "同一座紅磚市場歷經菜市場、戲院、沒落火災再到當代文創聚落，反映了西門町怎樣的商業週期？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p52",
+    "name": "艋舺青山宮",
+    "wiki": "艋舺青山宮",
+    "district": "萬華區",
+    "category": "歷史",
+    "year": 1856,
+    "yearLabel": "1856",
+    "lat": 25.0392,
+    "lng": 121.4988,
+    "tags": [
+      "清代",
+      "信仰",
+      "祭典"
+    ],
+    "summary": "泉州惠安移民建立的百年靈安尊王廟，以「艋舺大拜拜」夜巡暗訪聞名。",
+    "story": "艋舺青山宮創於清咸豐六年（1856 年），由泉州惠安移民恭請「青山靈安尊王」神像渡海奉祀。相傳當時艋舺發生嚴重瘟疫，神輿行經此處突然沉重難以移動，居民於是立廟祭祀而瘟疫隨即平息，成為惠安人在艋舺最強大的精神依靠。現存三殿式格局於 1930 年代重修定型，石雕蟠龍柱、八角藻井與木構樑枋皆出自名匠之手。每年農曆十月二十二日聖誕前夕舉行的「暗訪與正日遶境」，俗稱「艋舺大拜拜」，與大稻埕迎城隍、保生文化祭並列臺北三大廟會。",
+    "highlights": [
+      "細看三川殿前精緻的惠安青斗石獅與帶有日治昭和風格的泥塑裝飾",
+      "欣賞正殿高聳精緻的八角藻井結構與懸掛的清代古匾",
+      "認識「暗訪夜巡」結合七爺八爺與八家將的傳統治安祈福民俗內涵"
+    ],
+    "questions": [
+      "在清代缺乏現代公共衛生系統的時代，廟會「暗訪」與「迎神逐疫」扮演了什麼樣的社會功能？",
+      "當代都市裡的大型傳統廟會，如何在保留宗教傳承與降低夜間噪音、空污影響之間取得平衡？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p53",
+    "name": "新富町文化市場",
+    "wiki": "新富町文化市場",
+    "district": "萬華區",
+    "category": "文化",
+    "year": 1935,
+    "yearLabel": "1935",
+    "lat": 25.0355,
+    "lng": 121.5015,
+    "tags": [
+      "日治建築",
+      "市場",
+      "現代主義"
+    ],
+    "summary": "隱身東三水街市場裡的罕見「馬蹄形」日治現代市場，華麗轉型社區文化基地。",
+    "story": "新富町文化市場（原名新富町食料品小賣市場）於 1935 年完工，隱藏在熱鬧喧騰的萬華東三水街傳統市場巷弄之中。建築採全臺極罕見的「馬蹄形（U 字形）」平面設計，中央圍塑出通風採光良好的天井內院，四周牆面排列著高聳的幾何矩形氣窗，搭配鋼筋混凝土屋架與水平雨庇，堪稱日治末期現代主義衛生市場的建築教科書。隨著戰後周邊露天攤販崛起而逐漸沒落，2017 年經忠泰建築文化藝術基金會活化營運後，變身成為集結展覽、老派飲食研究、咖啡館與社區廚房的有機生活基地。",
+    "highlights": [
+      "從中央天井仰望整齊排列的馬蹄形弧面開窗，感受絕佳的自然通風與採光",
+      "比較一旁吵雜充滿生命力的東三水街傳統菜市場，與牆內靜謐白牆展廳的鮮明反差",
+      "尋找內部保留的日治時期市場事務所木造牆面與舊式洗石子洗手臺遺跡"
+    ],
+    "questions": [
+      "為什麼 1930 年代的建築師要特別將市場做成「馬蹄形」圍合中庭，而非一般的密閉矩形倉庫？",
+      "在傳統菜市場正中央置入現代設計展覽與文創空間，如何避免與周邊原住民攤商產生疏離感？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p54",
+    "name": "糖廍文化園區",
+    "wiki": "糖廍文化園區",
+    "district": "萬華區",
+    "category": "文化",
+    "year": 1911,
+    "yearLabel": "1911",
+    "lat": 25.0345,
+    "lng": 121.491,
+    "tags": [
+      "糖業",
+      "日治建築",
+      "鐵道"
+    ],
+    "summary": "臺灣最北端新式製糖工廠「臺北製糖所」舊倉庫，訴說百年蔗香工業史。",
+    "story": "多數人以為臺灣製糖產業只在嘉南平原，但其實在 1911 年，萬華大理街也曾矗立過全臺位置最北的新式製糖廠——「臺北製糖所」（後併入臺灣製糖）。由於昔日臺北盆地與新店溪沖積地曾種植甘蔗，工場旁還設有專用五分車鐵道連接萬華車站與板橋、新莊蔗園。日治後期停產轉作倉庫使用，1990 年代末在當地居民堅持「不要高樓、要公園與文化」的長期陳情抗爭下，僅存的三座紅磚拱窗倉庫獲保留並整修為糖廍文化園區，成為臺北罕見的產業遺產與社區表演藝術據點。",
+    "highlights": [
+      "辨認 A、B、C 三棟紅磚倉庫的山牆通風氣孔、大跨距木桁架屋頂與厚重鐵門",
+      "走訪 A 倉常設展，認識「臺北曾產甘蔗」的意外歷史與蔗糖加工步驟",
+      "留意園區戶外重現的早期蔗園景觀與五分車軌道意象指標"
+    ],
+    "questions": [
+      "為何原本興建在南臺灣以外的「臺北製糖所」，會在短短二十餘年後便因經濟考量而停產？",
+      "社區居民當年爭取保留「工業倉庫」而非蓋新公園，展現了什麼樣的在地歷史意識？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p55",
+    "name": "青年公園",
+    "wiki": "青年公園 (臺北市)",
+    "district": "萬華區",
+    "category": "自然",
+    "year": 1977,
+    "yearLabel": "1977",
+    "lat": 25.0226,
+    "lng": 121.5037,
+    "tags": [
+      "公園",
+      "飛行史",
+      "生態"
+    ],
+    "summary": "昔日南機場練兵場與高爾夫球場蛻變的 24 公頃老樹綠海。",
+    "story": "青年公園佔地高達 24.4 公頃，是南萬華規模最宏大的綠肺。這片土地的歷史充滿轉折：日治初期先是陸軍「馬場町練兵場」與「臺北南機場」（當年全臺最早的民航與軍用飛行場之一），戰後於 1953 年改闢為「臺北高爾夫球俱樂部」，直到 1974 年才由政府收回土地規劃為大型市民公園，並於 1977 年正式開放。園內保留了大量高大蒼翠的榕樹、樟樹、黑板樹林蔭，以及九曲橋蓮池、太陽能圖書館、太空堡壘溜滑梯與標準棒球場，乘載著無數臺北人的童年回憶。",
+    "highlights": [
+      "漫步開闊的高大老樹林蔭草坡，感受昔日機場跑道與高爾夫球道的平緩地形尺度",
+      "走訪榮獲綠建築肯定的「太陽圖書館」木造閱讀空間與九曲橋水池生態",
+      "對照鄰近的南機場公寓與馬場町河濱公園，拼湊南萬華百年的軍事與航空地景"
+    ],
+    "questions": [
+      "為什麼在今日高密度住宅的南萬華區，會完整留出一片 24 公頃的平坦大型綠地？",
+      "從軍用飛行場、貴族高爾夫球場變成所有人免費享用的市民公園，反映出戰後城市平權怎樣的推進？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p56",
+    "name": "大安森林公園",
+    "wiki": "大安森林公園",
+    "district": "大安區",
+    "category": "自然",
+    "year": 1994,
+    "yearLabel": "1994",
+    "lat": 25.03,
+    "lng": 121.5354,
+    "tags": [
+      "公園",
+      "生態",
+      "綠地"
+    ],
+    "summary": "號稱「臺北之肺」的 26 公頃都會生態森林，成功復育螢火蟲的奇蹟綠洲。",
+    "story": "大安森林公園於 1994 年正式啟用，佔地近 26 公頃，被譽為「臺北市之肺」。這片區域在日治都市計畫中原本即預定為七號公園綠地，但戰後因大批移民湧入而形成了緊密的國際學舍、竹籬笆眷村與建華新村聚落，歷經多年社會爭議與搬遷安置才改闢為森林公園。開園三十多年來，原本幼小的樹苗如今已長成鬱鬱蔥蔥的複層次都市森林，中央生態水池棲息著白鷺鷥、五色鳥與紅冠水雞，近年更透過光環境微調與水質淨化成功復育黑翅螢與黃緣螢，見證都市生態修復的可能。",
+    "highlights": [
+      "繞行中央大生態池觀察鷺科鳥類築巢育雛與浮島水生淨化植栽",
+      "探訪曾獲獎項肯定的地下「防洪生態池」與「大安森林公園捷運站」陽光下沉庭園",
+      "每年四五月夜間參加賞螢活動，感受臺北市中心竟能重現微光飛舞的奇蹟"
+    ],
+    "questions": [
+      "要在光害與噪音極度強烈的臺北市中心成功復育螢火蟲，公園環境必須做出哪些關鍵調整？",
+      "回顧 1990 年代公園闢建前的眷村搬遷爭議，一座大型公共綠地的誕生往往伴隨哪些社會取捨？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p57",
+    "name": "國立臺灣大學（總校區椰林大道）",
+    "wiki": "國立臺灣大學",
+    "district": "大安區",
+    "category": "歷史",
+    "year": 1928,
+    "yearLabel": "1928",
+    "lat": 25.0174,
+    "lng": 121.5397,
+    "tags": [
+      "日治建築",
+      "大學",
+      "生態"
+    ],
+    "summary": "前身臺北帝國大學，以大王椰子大道串聯十三溝面磚拱廊的百年學府。",
+    "story": "國立臺灣大學總校區源於 1928 年設立的「臺北帝國大學」，是臺灣現代高等教育與科學研究的發源地。校園設計巧妙運用熱帶殖民建築語彙與現代構造：經典的校門、舊總圖書館（今校史館）與文學院等早期建築皆披上北投窯廠生產的淺褐色「十三溝面磚」，具備防眩光與空襲偽裝雙重功能，並搭配深長拱廊抵禦亞熱帶日曬豪雨。從校門筆直延伸向振興草坪與總圖書館的「椰林大道」，不僅見證臺灣無數科學、文學與民主思想的萌芽，也承載著學運與自由學風的歷史印記。",
+    "highlights": [
+      "觀察舊總圖書館與文學院牆面防眩光的「十三溝面磚」及寬敞羅曼式拱圈長廊",
+      "走訪校園邊緣的「磯永吉小屋」（蓬萊米誕生研究據點）與醉月湖生態景觀",
+      "站上椰林大道中央回望校門與後方的圖書館鐘塔，感受軸線引導的空間秩序"
+    ],
+    "questions": [
+      "臺大校園內老建築普遍採用的「十三溝面磚」與「迴廊拱門」，如何回應臺北多雨濕熱的氣候？",
+      "從日本帝國南進研究基地轉化為戰後民主思想重鎮，這所大學的校園空間扮演了什麼角色？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p58",
+    "name": "青田七六",
+    "wiki": "青田七六",
+    "district": "大安區",
+    "category": "歷史",
+    "year": 1931,
+    "yearLabel": "1931",
+    "lat": 25.0273,
+    "lng": 121.5324,
+    "tags": [
+      "文學",
+      "地質",
+      "日治建築"
+    ],
+    "summary": "臺灣地質學泰斗馬廷英教授故居，結合和洋折衷宿舍美學與地質教育。",
+    "story": "青田七六建於 1931 年，由臺北帝國大學教授足立仁設計自住，是昭和町大學教授聚落極具代表性的「和洋折衷」木造官舍：前段設有西式磚造應接室接待賓客，後段則是傳統日式起居座敷、廣緣與榻榻米空間。戰後成為國際知名地質學家、古珊瑚成長線研究先驅馬廷英教授的宅邸，他與學生曾在這裡進行關鍵地球物理研究，也與子女寫下許多溫馨日常。2006 年指定為直轄市定古蹟後由校友團隊整修活化，外牆鑲嵌著介紹臺灣岩石的地質標本牆，延續屋主的科學靈魂。",
+    "highlights": [
+      "辨認住宅同時結合西式洋風「應接室」與傳統日式「和室座敷」的混合動線",
+      "細看入口圍牆嵌滿的臺灣代表性岩石標本（火成岩、沉積岩、變質岩）牆面",
+      "留意屋後保存的防震與高架架空通風基礎，感受因應濕熱氣候的木構智慧"
+    ],
+    "questions": [
+      "日治時期大學教授住宅為何經常採用「前洋後和」的雙重格局？",
+      "古蹟透過「保留屋主學科精神（地質牆與科普導覽）」而非只變成網美餐廳，帶來什麼加值效果？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p59",
+    "name": "殷海光故居",
+    "wiki": "殷海光故居",
+    "district": "大安區",
+    "category": "文化",
+    "year": 1945,
+    "yearLabel": "1945",
+    "lat": 25.0209,
+    "lng": 121.529,
+    "tags": [
+      "文學",
+      "哲學",
+      "日治建築"
+    ],
+    "summary": "溫州街深巷裡的哲人木造庭院，戒嚴歲月中自由主義與邏輯實證的燈塔。",
+    "story": "位於溫州街 18 巷的殷海光故居，原為日治時期昭和町臺北帝大教職員宿舍（建於約 1945 年前）。1956 年起，臺大哲學系教授、《自由中國》雜誌主筆殷海光先生遷居於此直到逝世。在白色恐怖戒嚴時期，這棟被樹蔭圍繞的小小木屋曾是全臺知識份子探尋民主、邏輯與獨立思考的秘密基地；晚年殷海光遭政治打壓與長期監控，便在院子親手挖出小水渠命名為「孤鳳山」與「愚公溪」，排遣孤寂卻堅守思想風骨。如今經修復後完整保留書房手稿與哲學講堂氛圍。",
+    "highlights": [
+      "走訪庭院裡殷海光親手開鑿堆土的「孤鳳山」假山與水池角落",
+      "透過書房擺設、舊打字機與《自由中國》史料，重返 1950 至 60 年代知識現場",
+      "順道散步溫州街與青田街老巷，體會臺大周邊昔日「教授宿舍群」的靜謐尺度"
+    ],
+    "questions": [
+      "為什麼一棟外表毫不起眼的小型日式宿舍，在臺灣戰後民主思想史上占有如此重要的份量？",
+      "在高度監視與失業孤立的晚年，殷海光透過整理庭院與寫作傳遞了什麼樣的知識份子姿態？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p60",
+    "name": "紫藤廬",
+    "wiki": "紫藤廬",
+    "district": "大安區",
+    "category": "文化",
+    "year": 1920,
+    "yearLabel": "1920",
+    "lat": 25.0247,
+    "lng": 121.5342,
+    "tags": [
+      "文學",
+      "茶藝",
+      "日治建築"
+    ],
+    "summary": "臺灣第一座人文茶館與民主客廳，庭院百年紫藤花下孕育黨外與文化思潮。",
+    "story": "紫藤廬建於 1920 年代，原為日治時期臺灣總督府土木局主管官舍，戰後成為知名經濟學家、前財政部長關吉玉與其子——文化運動者周渝的居所。1970 年代末至 1980 年代，這座爬滿紫藤花蔓的老宅先後成為「美麗島雜誌社」與黨外民主人士、文學家、電影導演聚會辯論的「自由客廳」；1981 年周渝正式將宅邸改為臺灣第一家結合茶藝美學與公共論壇的人文茶館，命名為紫藤廬。它也創下臺北市第一處因「人文歷史價值」而非僅建築華麗程度被指定的古蹟紀錄。",
+    "highlights": [
+      "仰望前庭棚架下攀爬逾半世紀的老紫藤藤蔓，想像春日垂掛紫花的詩意景致",
+      "體驗和洋折衷木構室內空間中柔和自然採光與原木茶桌共構的寧靜氣場",
+      "細讀館內歷史展覽，了解 1970 年代以來臺灣民間茶藝文化與社會運動的交集"
+    ],
+    "questions": [
+      "紫藤廬並非清代大廟或宏偉官署，為何能成為臺北市首座強調「無形人文價值」的市定古蹟？",
+      "一間結合茶藝、藝術展演與政治沙龍的老屋空間，在當代網路社群時代還需要被保留嗎？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p61",
+    "name": "榕錦時光生活園區（原臺北刑務所官舍）",
+    "wiki": "臺北刑務所官舍",
+    "district": "大安區",
+    "category": "歷史",
+    "year": 1904,
+    "yearLabel": "1904",
+    "lat": 25.0315,
+    "lng": 121.5256,
+    "tags": [
+      "日治建築",
+      "修復",
+      "老屋"
+    ],
+    "summary": "昔日全臺最大監獄的百年官舍群，老榕盤踞屋瓦間重生為當代生活街區。",
+    "story": "座落於金華街的榕錦時光生活園區，其前身為日治時期「臺北刑務所」附屬的獄政官舍群。1904 年落成的臺北刑務所曾是日治臺灣規模最宏偉的現代化監獄，周邊伴生了大批供典獄長與看守居住的日式木造官舍，以及高聳的安山岩與磚砌圍牆（今愛國東路與金山南路一帶仍可見殘跡）。戰後一度成為老舊眷舍群，長年被鐵皮與榕樹根包覆；經臺北市文化局「老房子文化運動」耗時多年逐棟解構修復後於 2022 年開幕，讓珍貴的百年黑瓦木屋與老榕共生再生。",
+    "highlights": [
+      "觀察老榕樹氣根與日式黑瓦木屋緊密纏繞、修復時特別「為樹留路」的建築手法",
+      "尋找隱藏在園區角落的臺北刑務所南北牆遺構，想像百年前巨大監獄的範圍",
+      "比較不同階級獄官宿舍在建築規模、玄關車寄與庭院面積上的細節差異"
+    ],
+    "questions": [
+      "在將昔日與「監獄」高度關聯的官舍群活化為休閒商業園區時，如何不忘卻它原有的沉重歷史？",
+      "當老樹根系與古蹟磚牆彼此支撐又相互擠壓時，修復團隊面臨哪些兩難選擇？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p62",
+    "name": "福州山公園",
+    "wiki": "福州山公園",
+    "district": "大安區",
+    "category": "自然",
+    "year": 2002,
+    "yearLabel": "2002",
+    "lat": 25.016,
+    "lng": 121.5535,
+    "tags": [
+      "生態",
+      "步道",
+      "墓園轉型"
+    ],
+    "summary": "公墓遷移復育而成的 15 公頃自然山林，輕鬆登高俯瞰台北 101 與盆地。",
+    "story": "福州山公園位處大安區臥龍街與辛亥路側，海拔雖僅約 105 公尺，卻擁有令人驚豔的遼闊視野。這片綠意盎然的小山頭曾是臺北市區邊緣的傳統墓葬區，歷經 1990 年代起的大規模遷葬、水土保持與原生樹種補植復育後，於 2002 年正式蛻變為都會生態公園。如今山坡上林木茂密、蟬鳴蛙叫不絕，設有完善的枕木與碎石步道串聯三座觀景涼亭，向北可將台北 101、信義區與整個大安盆地街廓一覽無遺，成為最親民的市中心日落觀賞與自然觀察秘境。",
+    "highlights": [
+      "僅需步行約 15 分鐘即可登上主觀景台，無遮蔽俯瞰台北 101 與大安區夜景",
+      "沿線尋找當年公墓遷葬後自然演替出的相思樹、江某與蕨類植物生態",
+      "體會都市空間如何從忌諱的鄰避墓園，透過時間與生態復育轉化為親近的日常綠地"
+    ],
+    "questions": [
+      "臺北市中心許多山地公園（如福州山、富陽生態公園）的前身為何都是墓園或軍營？",
+      "在高度開發的都市邊緣保留這類低海拔次生林，對城市空氣品質與野生動物廊道有什麼作用？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p63",
+    "name": "台北101",
+    "wiki": "台北101",
+    "district": "信義區",
+    "category": "文化",
+    "year": 2004,
+    "yearLabel": "2004",
+    "lat": 25.0339,
+    "lng": 121.5645,
+    "tags": [
+      "綠建築",
+      "地標",
+      "工程"
+    ],
+    "summary": "融合竹節意象與 660 公噸風阻尼球的摩天巨塔，全球最高 LEED 白金綠建築之一。",
+    "story": "2004 年底落成的台北 101 樓高 508 公尺，由李祖原建築師事務所設計，曾蟬聯世界第一高樓寶座逾五年。外觀取法臺灣植物「竹」節節高升的意象，每八層構成一個向上微傾的倒梯形單元，融入祥雲、如意與古錢幣等東方符號。為了抵禦臺灣頻繁的強震與颱風，工程團隊在大樓核心 87 至 92 樓間懸掛了一顆重達 660 公噸的金色「調諧質量阻尼器」鋼球，將搖晃幅度最高降低四成。近年更透過空調與智慧節能改造取得 LEED 白金級認證，成為頂尖綠建築摩天樓的典範。",
+    "highlights": [
+      "在 88 至 89 樓親眼目睹全球少數公開展示的 660 公噸金色巨型風阻尼器",
+      "從信義商圈街角觀察「八層一節」竹節外牆與大型古錢幣裝飾的視覺比例",
+      "認識大樓面對強震、颱風風壓與高層垂直運輸（高速電梯氣壓調節）的工程科技"
+    ],
+    "questions": [
+      "為什麼臺北位於地震帶與颱風路徑交會處，工程師卻敢挑戰興建超過五百公尺的摩天大樓？",
+      "台北 101 的「八節竹節」外型與「綠建築改造」，分別回應了文化認同與氣候變遷的哪些課題？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p64",
+    "name": "松山文創園區",
+    "wiki": "松山文創園區",
+    "district": "信義區",
+    "category": "文化",
+    "year": 1937,
+    "yearLabel": "1937",
+    "lat": 25.0439,
+    "lng": 121.5608,
+    "tags": [
+      "日治建築",
+      "工業遺產",
+      "文創"
+    ],
+    "summary": "日治「工業村」理念打造的現代主義菸廠，化身臺北設計與文創策展心臟。",
+    "story": "松山文創園區原為 1937 年興建的「臺灣總督府專賣局松山菸草工場」，是臺灣現代化工業史的重要里程碑。它不僅生產捲菸，更前瞻性地導入「工業村」概念，在廠區內同時配置巴洛克中庭花園、員工醫護室、育嬰室、員工浴場與宿舍群，重視員工福利與工作環境品質。主廠房採簡潔實用的日本初現代主義風格，選用水平長窗引入均勻採光。1998 年遷廠停產後指定為市定古蹟，與一旁的臺北文化體育園區（大巨蛋）比鄰而立，如今成為全臺最具指標性的設計展覽與文創發表平台。",
+    "highlights": [
+      "走進靜謐的「巴洛克花園」中央噴泉水池，體驗昔日工人午休放鬆的工廠綠洲",
+      "細看製菸工場水平排列的長條形大窗與十三溝面磚立面的現代機能美學",
+      "探訪保存精緻圓形水池與馬賽克磁磚的「鍋爐房」與「員工浴場」古蹟空間"
+    ],
+    "questions": [
+      "1937 年興建的菸草工場為什麼願意花費大量土地與資金，在廠區中央打造精緻花園與育嬰室？",
+      "松菸古蹟保留廠房與旁邊新建現代大巨蛋的尺度衝擊，為都市更新提供了什麼討論空間？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p65",
+    "name": "四四南村",
+    "wiki": "四四南村",
+    "district": "信義區",
+    "category": "歷史",
+    "year": 1948,
+    "yearLabel": "1948",
+    "lat": 25.0315,
+    "lng": 121.562,
+    "tags": [
+      "眷村",
+      "聚落",
+      "地標"
+    ],
+    "summary": "臺北第一座戰後眷村遺構，低矮灰瓦平房與台北 101 摩天塔形成極致對比。",
+    "story": "四四南村興建於 1948 年，是國民政府遷臺後在臺北市興建的第一座眷村，安置青島遷移來臺的聯勤第四十四兵工廠員工與眷屬。受限於當年戰後物資匱乏，建築皆採用簡易的「魚骨狀」排列平房，牆面以竹編夾泥或石灰抹平、屋頂覆蓋薄瓦，家戶間幾乎沒有多餘間隔，彼此緊密守望。1990 年代信義計畫區迅速崛起，原預計拆除改建為高樓與公園，在社區與文史界極力奔走下保留下四棟「特區文化遺產」，成為在台北 101 玻璃帷幕陰影下訴說大時代流離與鄰里溫情的珍貴場域。",
+    "highlights": [
+      "在草坡制高點取景低矮灰瓦「人字形」眷村屋頂與高聳台北 101 同框的經典畫面",
+      "參觀眷村文物館內還原的克難客廳與兵工廠史料，認識竹籬笆內的生活節奏",
+      "體驗老屋門廊轉化為好丘貝果市集與假日文創市集後的嶄新生命力"
+    ],
+    "questions": [
+      "為什麼信義計畫區土地寸土寸金，卻仍決定保留四棟看似簡陋的戰後兵工廠平房？",
+      "從「魚骨狀緊密排列」且沒有獨立衛浴的空間設計，能讀出 1948 年代臺灣怎樣的物質環境？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p66",
+    "name": "國立國父紀念館",
+    "wiki": "國立國父紀念館",
+    "district": "信義區",
+    "category": "文化",
+    "year": 1972,
+    "yearLabel": "1972",
+    "lat": 25.0402,
+    "lng": 121.5602,
+    "tags": [
+      "現代建築",
+      "藝文",
+      "公園"
+    ],
+    "summary": "王大弘融合唐代飛簷與現代構造的傑作，金馬獎與臺北市民日常休憩經典。",
+    "story": "國父紀念館於 1972 年完工落成，由臺灣現代建築先驅王大弘先生親自操刀設計。他在兼顧官方傳統中國文化符號的要求下，大膽捨棄繁複死板的宮殿裝飾，將傳統唐式飛簷屋頂以簡潔優雅的黃色雙曲弧線呈現，搭配大膽外露的清水混凝土長廊柱列與挑高內部大會堂，成為戰後臺灣「中國現代建築」的顛峰經典。半世紀來此處不僅舉辦過無數次金馬獎、金鐘獎與交響音樂會，外圍的中山公園與翠湖更成為市民練舞、遛狗、賞落日與眺望台北 101 的開放舞台。",
+    "highlights": [
+      "遠望紀念館黃色弧形飛簷屋頂如何輕盈懸挑在白色柱列與對稱長廊上方",
+      "走讀翠湖與映池倒影，品味王大弘結合現代幾何與傳統山水倒影的構圖巧思",
+      "觀察館外迴廊下市民自發形成的街舞、太極與合唱等多元社群風景"
+    ],
+    "questions": [
+      "王大弘在國父紀念館設計中，如何巧妙化解「傳統中國形式」與「現代建築機能」之間的衝突？",
+      "為何一座原本為國家紀念而建的莊嚴會館，會自然長成臺北市民最愛聚集的露天生活客廳？"
+    ],
+    "note": "本館主體建築近年進行大規模整修，出發前請確認最新開館與戶外園區開放公告。",
+    "noteLevel": "info",
+    "image": ""
+  },
+  {
+    "id": "p67",
+    "name": "國家鐵道博物館（臺北機廠）",
+    "wiki": "國家鐵道博物館",
+    "district": "信義區",
+    "category": "歷史",
+    "year": 1935,
+    "yearLabel": "1935",
+    "lat": 25.0462,
+    "lng": 121.5637,
+    "tags": [
+      "鐵道",
+      "工業遺產",
+      "國定古蹟"
+    ],
+    "summary": "全臺規模最大的鐵路車輛維修總廠，全區國定古蹟變身活態鐵道博物館。",
+    "story": "臺北機廠於 1935 年自北門遷移至此啟用，面積高達 17 公頃，近八十年間擔綱全臺火車頭、客車與貨車組裝、大修與保養的心臟重任，孕育了無數臺鐵「黑手」師傅與臺灣重工業技術傳承。2012 年機廠業務南遷富岡後，經文化界與鐵道迷奔走倡議，2015 年全區指定為國定古蹟，並啟動國家鐵道博物館籌備修復工程，保留組立工場巨型鋼桁架、澡堂拱頂、鍛冶工場與柴電工場。這裡不僅典藏珍貴火車頭與車廂，更朝向「活態博物館」發展，讓歷史軌道重響引擎聲。",
+    "highlights": [
+      "欣賞「員工澡堂」極具機能美學的弧形拱頂天窗與中央圓形大型熱水池",
+      "走近巨大鋼構跨距的「組立工場」，想像當年天車吊起百噸火車頭的震撼畫面",
+      "體驗園區軌道上動態行駛的藍皮柴油客車，感受活態保存的聽覺與嗅覺魅力"
+    ],
+    "questions": [
+      "為何鐵道博物館堅持採取「全區活態保存」（保留軌道可運轉與修復工廠機能）而非單純靜態展示？",
+      "在高度商業化的信義區東側完整保留 17 公頃重工業廠房，在都市史上有什麼象徵意義？"
+    ],
+    "note": "2025/7/31 第一階段開放，週末提供藍皮柴油客車動態乘車體驗（詳情與預約請以館方公告為準）。",
+    "noteLevel": "info",
+    "image": ""
+  },
+  {
+    "id": "p68",
+    "name": "象山親山步道（南港山系砂岩）",
+    "wiki": "象山 (臺北市)",
+    "district": "信義區",
+    "category": "地質",
+    "year": 2002,
+    "yearLabel": "約 2,000 萬年前",
+    "lat": 25.0273,
+    "lng": 121.5762,
+    "tags": [
+      "地質",
+      "砂岩",
+      "夜景"
+    ],
+    "summary": "中新世砂岩層隆起構成的四獸山名峰，六巨石絕佳視角飽覽信義區天際線。",
+    "story": "象山屬於南港山系西端「四獸山」（象、虎、豹、獅）之一，由距今約兩千萬年前中新世沈積於淺海環境的厚層「南港層砂岩」構成，因板塊擠壓隆起而露出地表，形成獨特的單面山斜面與陡峭峭壁地形。著名的「六巨石」便是堅硬砂岩沿節理風化崩落後形成的巨大岩塊。受地形背風與濕潤山谷影響，步道沿線同時孕育了難得的都會亞熱帶蕨類生態（如筆筒樹與山蘇）。憑藉鄰近信義區的地理優勢，象山成為全球旅客拍攝台北 101 夕陽與璀璨夜景的首選地標。",
+    "highlights": [
+      "在著名的「六巨石」岩塊近距離觀察厚層黃褐色砂岩的粒徑、交錯層理與節理裂隙",
+      "沿線尋找「攝影平台」與「超然亭」，比較不同海拔角度下的台北盆地西側視野",
+      "細看陡峭石階邊生長的筆筒樹、姑婆芋與各式附生蕨類植物"
+    ],
+    "questions": [
+      "為什麼信義區平原旁會突然隆起一座傾斜角度鮮明的單面山？它與造山運動的關係為何？",
+      "「象山」之所以能在全球觀光客之間爆紅，除了地質與植物景觀外，還結合了哪種都市條件？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p69",
+    "name": "圓山大飯店",
+    "wiki": "圓山大飯店",
+    "district": "中山區",
+    "category": "歷史",
+    "year": 1952,
+    "yearLabel": "1952",
+    "lat": 25.0786,
+    "lng": 121.5263,
+    "tags": [
+      "宮殿建築",
+      "冷戰",
+      "秘道"
+    ],
+    "summary": "巍然矗立劍潭山麓的朱紅宮殿地標，見證冷戰外交史與神祕避難密道。",
+    "story": "圓山大飯店座落於劍潭山坡、昔日日治時期「臺灣神宮」舊址之上，最初於 1952 年由蔣宋美齡女士等人籌辦，1973 年由建築師楊卓成完成現今十四層樓高的朱紅圓柱與金黃琉璃瓦主樓。作為中華民國政府在冷戰時期接待各國元首、外交使節的國家級門面，它融合中國古典宮廷語彙與現代飯店機能，室內隨處可見精緻的藻井、金龍噴泉與梅花裝飾。飯店地下更隱藏著東西兩條鮮為人知的「緊急避難滑梯密道」，直通山腳公園與基隆河畔，如今開放導覽揭開冷戰神秘面紗。",
+    "highlights": [
+      "自中山橋或圓山河濱仰望朱紅列柱與飛簷瓦頂聳立於劍潭山麓的宏大尺度",
+      "預約探索神秘的「西密道」與「東密道」，體驗防爆隔音牆面與磨石子逃生滑梯",
+      "在大廳尋找著名的「百年金龍」銅雕（源自日治臺灣神宮前銅龍遺跡）"
+    ],
+    "questions": [
+      "戰後國民政府為何選擇在原日治「臺灣神宮」的風水寶地上改建中國宮殿式大飯店？",
+      "這兩條長達數十公尺的地下滑梯密道，具體反映出 1970 年代臺灣面臨怎樣的國際安全氛圍？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p70",
+    "name": "臺北市立美術館",
+    "wiki": "臺北市立美術館",
+    "district": "中山區",
+    "category": "文化",
+    "year": 1983,
+    "yearLabel": "1983",
+    "lat": 25.0725,
+    "lng": 121.5249,
+    "tags": [
+      "現代建築",
+      "藝術",
+      "博物館"
+    ],
+    "summary": "全臺第一座公立美術館，高啟明以白色懸挑管狀結構演繹井字形現代主義。",
+    "story": "臺北市立美術館（北美館）開館於 1983 年，是臺灣第一座專營現代與當代藝術的公立美術館，由建築師高啟明設計。建築造型突破一般封閉展館，以「井」字形空間概念組合多組懸挑而出的白色管狀量體，向空中與四周自由延伸，外觀融入了日本代謝派與中國傳統斗拱結構的精神，極具前衛雕塑感。中庭留空設計引入自然天光，並定期舉辦「臺北雙年展」與國內外大型當代藝術展。隨著未來「臺北藝術園區擴建計畫」推進，這座白色經典將持續引領臺灣當代視覺藝術對話。",
+    "highlights": [
+      "在館前廣場仰望白色的「井」字形懸挑管狀方塊與大片深邃玻璃陰影面",
+      "站在中央大廳抬頭欣賞井字採光中庭在不同天候時刻創造的幾何光影變化",
+      "順遊對面圓山公園與花博園區，感受飛機低空掠過美術館上空的臺北經典畫面"
+    ],
+    "questions": [
+      "1980 年代全臺首度出現的公立美術館為何不蓋成傳統宮殿風格，而選擇極簡前衛的白色懸挑量體？",
+      "建築師利用「井字形懸挑」讓各展間與戶外中庭自然相連，對大型當代裝置展有何影響？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p71",
+    "name": "圓山遺址（圓山文化層）",
+    "wiki": "圓山遺址",
+    "district": "中山區",
+    "category": "地質",
+    "year": 1897,
+    "yearLabel": "約 4,500 年前",
+    "lat": 25.0744,
+    "lng": 121.5226,
+    "tags": [
+      "貝塚",
+      "遺址",
+      "古臺北湖"
+    ],
+    "summary": "臺灣考古史上的重量級貝塚遺址，層層堆疊記錄古臺北湖退縮與先民漁撈。",
+    "story": "圓山遺址位於圓山小丘西側至花博圓山園區地下，1897 年由日本人類學家鳥居龍藏與伊能嘉矩等人首度發現，是全臺最早被科學發掘的國定考古遺址之一。最令人驚奇的是地層中蘊藏厚度達數公尺的史前「貝塚」——三千至四千多年前的先民在此採食半鹹水「古臺北湖」盛產的烏蜆、牡蠣等貝類後丟棄堆積而成，成為天然保存人類骨骸、玉器、石斧與雙耳陶罐的碳酸鈣保護層。這層貝殼地層不只是人類活動證據，更是地質學推斷臺北盆地古海岸線與湖水鹹淡變遷的鐵證。",
+    "highlights": [
+      "從圓山小丘與基隆河河階的微高地起伏，推想四千年前「湖畔島嶼」的地形條件",
+      "認識貝塚中以「烏蜆」（半鹹水貝類）為主的物種證據如何證實古臺北湖受海水倒灌",
+      "造訪圓山公園周邊考古遺址解說碑與鄰近臺博館典藏文物，串聯臺北史前脈絡"
+    ],
+    "questions": [
+      "為何埋在酸性土壤裡容易腐爛的骨器與陶片，一旦藏在「貝殼堆積（貝塚）」裡就能保存數千年？",
+      "地質學者為何能透過圓山遺址出土的貝類物種，反推當年淡水河口海水進退的範圍？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p72",
+    "name": "林安泰古厝民俗文物館",
+    "wiki": "林安泰古厝",
+    "district": "中山區",
+    "category": "歷史",
+    "year": 1783,
+    "yearLabel": "1783",
+    "lat": 25.0719,
+    "lng": 121.5303,
+    "tags": [
+      "清代",
+      "閩南建築",
+      "園林"
+    ],
+    "summary": "臺北現存最古老的精緻閩南大宅之一，因拓寬道路拆遷重組保存於濱江街。",
+    "story": "林安泰古厝原址位於今日敦化南路與信義路口，由祖籍福建泉州安溪的林欽明於清乾隆四十八年（1783 年）興建，是臺北市保存最完整、年代最悠久的傳統閩南式「二進五間起」四合院大宅。1978 年因敦化南路拓寬工程一度面臨拆除命運，在民間學者與市民奔走搶救下，臺北市政府創先例將整座古宅逐件拆解編號，於 1986 年在濱江公園現址重組落成，成為臺灣近代古蹟「異地遷建保存」最具代表性（也最富爭議討論）的案例，如今結合後花園月眉池與閩式假山供市民免費參觀。",
+    "highlights": [
+      "辨認門前呈彎月形的「月眉池」，理解其在風水聚氣、消防儲水與調節微氣候的多重智慧",
+      "細看屋頂燕尾翹脊與門廳精雕細琢的「螭虎團爐」及蝙蝠造型木構透雕",
+      "觀察磚石建築無需鐵釘的榫卯拼接結構，思考當年全棟拆解編號搬遷的龐大工程"
+    ],
+    "questions": [
+      "將一座原本坐落在敦化南路的古宅「異地搬遷」到飛機起降的濱江街，保住了什麼又失去了什麼？",
+      "為何這棟超過兩百年的清代傳統三合院四合院，特別重視「內庭天井」與「屋前水池」的方位關係？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p73",
+    "name": "臺北故事館（圓山別莊）",
+    "wiki": "臺北故事館",
+    "district": "中山區",
+    "category": "文化",
+    "year": 1914,
+    "yearLabel": "1914",
+    "lat": 25.0725,
+    "lng": 121.524,
+    "tags": [
+      "日治建築",
+      "茶葉",
+      "都鐸式"
+    ],
+    "summary": "大稻埕茶商陳朝駿招待洋行貴賓的英國都鐸洋房，基隆河畔百年童話別莊。",
+    "story": "臺北故事館原稱「圓山別莊」，興建於 1913 至 1914 年間，是大稻埕烏龍茶大商陳朝駿先生專門接待外國茶商、南洋貴賓與政商名流的豪華度假招待所。它罕見地採用英國「都鐸式」半木構造洋房設計，潔白灰泥牆面交織深棕色假木條、尖塔形塔樓與彩色鑲嵌玻璃窗，搭配一樓厚實紅磚砌體，在當時臺北宛如童話城堡般醒目。戰後曾由立法院長黃國書居住並作為藝品館，2003 年起以「古蹟活化與臺北茶文化生活記憶」為主軸重新開館，成為市中心極具詩意的百年洋樓空間。",
+    "highlights": [
+      "欣賞外觀二樓英國都鐸式半木構造、尖塔屋頂與窗框精緻的彩繪鑲嵌玻璃",
+      "想像百年前茶商如何在這座緊鄰基隆河畔的洋房裡款待來自倫敦與紐約的茶葉買家",
+      "比較一旁北美館極簡白色現代量體與這棟 1914 年童話洋房隔空對話的趣味景致"
+    ],
+    "questions": [
+      "一位臺灣大稻埕的本地茶商，為何在 1914 年刻意興建充滿「英國鄉村貴族氣息」的招待所？",
+      "它與隔壁臺北市立美術館形成強烈建築對比，展現出臺北怎樣層層疊疊的時代剪影？"
+    ],
+    "note": "開放狀態與特展檔期依官方最新營運公告為主。",
+    "noteLevel": "info",
+    "image": ""
+  },
+  {
+    "id": "p74",
+    "name": "劍潭山親山步道（五指山層岩稜）",
+    "wiki": "劍潭山",
+    "district": "中山區",
+    "category": "地質",
+    "year": 1995,
+    "yearLabel": "五指山層岩脈",
+    "lat": 25.0837,
+    "lng": 121.529,
+    "tags": [
+      "地質",
+      "步道",
+      "軍事史"
+    ],
+    "summary": "離捷運站最近的古老石英砂岩稜線，沿途暗藏戒嚴時期崗哨與老地方觀機平台。",
+    "story": "劍潭山屬於五指山山系最西端伸入臺北盆地的尾稜，主要由距今約兩千四百萬至兩千八百萬年前沉積的「五指山層」堅硬石英砂岩組成，是臺北盆地周邊較古老的地層之一。日治時期至戒嚴年代，因其居高臨下扼守基隆河隘口與松山機場起降航道，長期被劃為軍事管制區，山徑旁迄今仍留存許多廢棄水泥崗哨與反空降堡壘。1990 年代解除管制開放後，這條鄰近捷運劍潭站的親山步道搖身一變成為最親民的稜線視野廊道，「老地方觀機平台」更是俯瞰松山機場與大直橋的絕佳地標。",
+    "highlights": [
+      "觀察稜線裸露岩層中顆粒粗大、質地堅硬潔白的五指山層石英砂岩質地",
+      "在步道邊尋找當年防衛首都圓山飯店與航道的退役崗哨與標語殘跡",
+      "登上「老地方觀機平台」，一次囊括松山機場飛機起降、基隆河彎與台北 101"
+    ],
+    "questions": [
+      "為何劍潭山與對面的大直山脈在冷戰時期必須布設密集的軍事崗哨？",
+      "五指山層砂岩相較於大屯山的火成岩安山岩，在地質年代與成因上有何根本不同？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p75",
+    "name": "指南宮",
+    "wiki": "指南宮",
+    "district": "文山區",
+    "category": "歷史",
+    "year": 1890,
+    "yearLabel": "1890",
+    "lat": 24.9794,
+    "lng": 121.588,
+    "tags": [
+      "清代",
+      "信仰",
+      "纜車"
+    ],
+    "summary": "「天下第一靈山」百年呂洞賓聖地，融合道教、佛教與儒家三教建築群。",
+    "story": "指南宮建於清光緒十六年（1890 年），由木柵仕紳迎請呂洞賓仙祖分靈至猴山坑山巔建廟，因座落山勢秀麗、遠眺臺北盆地與新店溪谷，獲得「天下第一靈山」美譽。廟宇最大特色是建築規模跨越山稜，涵蓋純陽寶殿（道教）、大雄寶殿（佛教）、凌霄寶殿與大成殿（儒家），呈現臺灣民間難得的「三教合流」宗教地景。此外，自山腳蜿蜒而上的「千階竹柏參道」保留了日治時期信眾捐贈的精緻石燈籠，今日串聯貓空纜車指南宮站，成為結合登山朝聖與俯瞰臺北盆地的靈性走廊。",
+    "highlights": [
+      "走訪「千階竹柏參道」並欣賞兩旁刻有年代與商號落款的百座日治石燈籠",
+      "細看凌霄寶殿精緻繁複的石雕與彩繪，感受儒釋道三教並存於同一座山的建築布局",
+      "從貓空纜車指南宮站廣場向北俯瞰木柵盆地、景美溪與台北 101 遠景"
+    ],
+    "questions": [
+      "同一座寺廟群中為何能和平並存供奉呂洞賓、釋迦牟尼佛與至聖先師孔子？",
+      "清末日治時期沒有纜車與汽車，石階旁的石燈籠是如何見證當年的進香人潮與捐獻網路？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p76",
+    "name": "貓空壺穴茶園地景",
+    "wiki": "貓空",
+    "district": "文山區",
+    "category": "地質",
+    "year": 1895,
+    "yearLabel": "百萬年河蝕",
+    "lat": 24.9688,
+    "lng": 121.5882,
+    "tags": [
+      "地質",
+      "壺穴",
+      "茶葉"
+    ],
+    "summary": "「貓空」地名真正由來——溪床砂岩經渦流磨蝕出的奇特凹洞與鐵觀音茶鄉。",
+    "story": "許多人好奇「貓空」究竟與貓有何關係？其實地名源自臺語「皺空」（niâu-khang），意指河床表面被侵蝕得凹凸不平的「壺穴」地形！在指南溪流經此處的南港層砂岩河床上，夾帶堅硬石子的急流形成強烈漩渦，歷經千萬年不斷鑽磨旋轉，在堅硬岩床鑿出圓形或橢圓形深洞，宛如滿佈坑洞的月球表面。除了奇特的河流侵蝕地質外，貓空山坡因海拔、雲霧與酸性土壤條件優越，自清代起便成為臺灣著名的「木柵鐵觀音」與包種茶產區，交織出壺穴地質與茶香人文的獨特山水。",
+    "highlights": [
+      "沿壺穴吊橋下探指南溪河床，近距離辨識圓滾滾的「渦流磨石」與圓形深坑壺穴",
+      "認識為何早期先民將「凹凸不平坑洞地形」以臺語音譯寫成今日的「貓空」",
+      "走訪樟樹步道魯冰花田與傳統土角厝茶寮，了解鐵觀音炭火烘焙工藝"
+    ],
+    "questions": [
+      "河流中的「壺穴」地形是如何產生的？裡面的圓形小石頭扮演了什麼關鍵角色？",
+      "如果指南溪水量長期變小或遭泥沙淤塞，這些歷經千萬年雕刻的壺穴地景會如何改變？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p77",
+    "name": "臺北市立動物園",
+    "wiki": "臺北市立動物園",
+    "district": "文山區",
+    "category": "自然",
+    "year": 1914,
+    "yearLabel": "1914",
+    "lat": 24.9986,
+    "lng": 121.581,
+    "tags": [
+      "生態",
+      "保育",
+      "百年"
+    ],
+    "summary": "創立於圓山的百年動物園，遷址木柵山谷打造全亞洲最大生態型自然園區之一。",
+    "story": "臺北市立動物園歷史可追溯至 1914 年日治時期於圓山成立的「圓山動物園」，原佔地僅五公頃多，受限於老式鐵籠圈養空間難以提升動物福祉。1986 年在市民盛大歡送遊行中，大象林旺與眾動物搬遷至佔地 165 公頃的木柵山谷新園，並領先亞洲導入「地理生態展示法」，利用自然山勢、壕溝與原生植栽取代冰冷鐵籠，打造臺灣動物區、非洲動物區與熱帶雨林館等沉浸式場域。今日動物園更肩負穿山甲、臺灣黑熊、石虎等瀕危物種域外保育與國際復育研究重責。",
+    "highlights": [
+      "體驗「無鐵欄」的自然壕溝設計，觀察動物如何在模擬原生棲地中展現自然行為",
+      "走訪穿山甲館（大型玻璃帷幕熱帶雨林館），學習臺灣領先全球的穿山甲保育知識",
+      "尋找臺灣動物區裡的石虎、臺灣藍鵲與黑熊，對照島嶼低至高海拔生態系"
+    ],
+    "questions": [
+      "現代動物園的角色已經從早期「供人類娛樂獵奇」轉向了哪兩大核心任務？",
+      "1986 年從圓山遷址到木柵山谷，透過「天然地形溝渠」取代鐵籠對動物心理健康有何好處？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p78",
+    "name": "仙跡岩親山步道",
+    "wiki": "仙跡岩",
+    "district": "文山區",
+    "category": "地質",
+    "year": 1940,
+    "yearLabel": "約 2,000 萬年前",
+    "lat": 24.9901,
+    "lng": 121.5471,
+    "tags": [
+      "地質",
+      "傳說",
+      "步道"
+    ],
+    "summary": "景美溪畔海拔 144 公尺的砂岩單面山，呂洞賓腳印傳說與差異風化地景。",
+    "story": "仙跡岩（又稱溪子口山或景美山）聳立於文山區景美與興隆交界處，由堅硬的南港層砂岩傾斜露出所形成。山頂一塊巨大裸露砂岩上有道深凹的人形腳印狀溝槽，民間流傳為八仙中呂洞賓踏足留下的仙跡（亦有蟾蜍精傳說），其實在地質學上正是砂岩沿層理面受長期雨水溶蝕與「差異風化」所雕塑出的奇景。由於稜線開闊，步行僅需二十分鐘即可俯瞰整個景美溪谷、公館臺大校園及臺北 101，山區更保留珍貴的原生蕨類與台灣藍鵲棲地。",
+    "highlights": [
+      "近距離觀察傳說中的「仙跡腳印」，用風化侵蝕與岩石軟硬差異角度重新解讀",
+      "站在稜線觀景台指認腳下景美溪蜿蜒河道與文山區高密度住宅的邊界",
+      "欣賞沿途高聳濃密的山黃麻、相思樹與豐富林下蕨類生態"
+    ],
+    "questions": [
+      "古代民間傳說常用「仙人腳印」或「神獸化石」解釋奇特地形，這在科學不發達時代扮演什麼功能？",
+      "站在仙跡岩向四周望去，為什麼景美溪南岸與北岸的開發紋理會如此清晰？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p79",
+    "name": "景美集應廟",
+    "wiki": "景美集應廟",
+    "district": "文山區",
+    "category": "歷史",
+    "year": 1867,
+    "yearLabel": "1867",
+    "lat": 24.9912,
+    "lng": 121.5416,
+    "tags": [
+      "清代",
+      "信仰",
+      "移民史"
+    ],
+    "summary": "安溪高氏家族渡海來臺開墾文山的信仰中心，見證「梘尾」水圳與老街興起。",
+    "story": "景美舊稱「梘尾」（因清代郭錫瑠開鑿瑠公圳木梘跨過景美溪至此尾端而得名）。景美集應廟創建於清同治六年（1867 年），供奉福建泉州安溪移民帶來的守護神保儀尊王（尪公）與林氏夫人，是當年高、張、林三姓共同開墾景美地區時所建立的家族與地方信仰重鎮。1924 年擴建並聘請漳派大匠修繕，保留精美木構樑枋與石雕；今日它靜靜坐落於景美老街與熱鬧夜市的中心，廟埕前的人流與香煙依然維繫著老文山百餘年的社群脈絡。",
+    "highlights": [
+      "細看廟內保存精緻的清代古匾與 1924 年重修時雕琢的石雕龍柱與交趾陶",
+      "沿廟旁景美街散步至舊瑠公圳橋意象點，連結「梘尾」水利史與老街形成",
+      "感受在地早市與夜晚夜市在同一片廟埕周邊日夜輪替的雙重生活節奏"
+    ],
+    "questions": [
+      "「景美」的古地名「梘尾」與清代哪一項偉大的農業水利工程息息相關？",
+      "為何早年臺北安溪移民（如景美、木柵、深坑）普遍信奉保儀尊王（尪公）而非媽祖？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p80",
+    "name": "臺北流行音樂中心",
+    "wiki": "臺北流行音樂中心",
+    "district": "南港區",
+    "category": "文化",
+    "year": 2020,
+    "yearLabel": "2020",
+    "lat": 25.0522,
+    "lng": 121.5986,
+    "tags": [
+      "綠建築",
+      "音樂",
+      "現代建築"
+    ],
+    "summary": "向臺灣山岳致敬的多角形銀色場館，翻轉「黑鄉」南港成為華語流行音樂新心臟。",
+    "story": "2020 年落成的臺北流行音樂中心（北流），座落於昔日煤礦與工廠林立的南港「黑鄉」轉型核心，由美國建築團隊 RUR Architecture 設計。設計靈感取自古羅馬廣場與臺灣山脈稜線，由銀色多面體造型的「表演廳」（可容納五千名觀眾）、閃亮金色「文化館」（常設臺灣流行音樂百年特展）與流線型的「產業區」三大建築群，透過高架景觀空橋彼此串聯。園區完整記錄自黑膠唱片、民歌時代到當代獨立樂團的島嶼音樂史，也將南港從工業邊陲推向流行文化舞台。",
+    "highlights": [
+      "仰望表演廳如摺紙般層疊的銀色金屬帷幕屋頂，體驗其呼應臺北群山的稜線輪廓",
+      "參觀文化館常設展「唱我們的歌」，穿越黑膠年代、民歌校園到現代演唱會現場",
+      "漫步串聯市民大道南北基地的高架空橋，感受都市交通與公共文化平台的銜接"
+    ],
+    "questions": [
+      "南港在 20 世紀被稱為煙囪林立的「黑鄉」，北流與生技園區進駐後改變了它什麼形象？",
+      "一座專屬「流行音樂」而非古典交響樂的國家級文化館，在空間設計與聲音隔音上有何獨特考量？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p81",
+    "name": "瓶蓋工廠台北製造所",
+    "wiki": "南港瓶蓋工廠",
+    "district": "南港區",
+    "category": "文化",
+    "year": 1943,
+    "yearLabel": "1943",
+    "lat": 25.0537,
+    "lng": 121.6054,
+    "tags": [
+      "鐵道",
+      "工業遺產",
+      "修復"
+    ],
+    "summary": "保留完整檜木鋸齒屋架的日治國營工廠，見證南港鐵道產業走廊的黃金年代。",
+    "story": "瓶蓋工廠台北製造所原為 1943 年落成的「國產軟木工業株式會社」，戰後併入臺灣省菸酒公賣局成為供應全臺米酒、啤酒與飲料軟木及金屬瓶蓋的南港瓶蓋工廠。由於緊鄰昔日臺鐵縱貫線南港車站，廠區設計極具工業機能美學：高聳的「鋸齒狀採光屋頂」讓柔和北向天光均勻灑落生產線，內部保留宏大的檜木屋架與天車軌道。2014 年工廠差點拆除開發，歷經民間公民團體紮營搶救與文化保存抗爭後，於 2020 年修復蛻變為融合職人手作工坊、展覽與文創聚落的特色場域。",
+    "highlights": [
+      "進入主力廠房抬頭細看經典「鋸齒狀天窗」與大跨距原木屋架的結構巧思",
+      "尋找遺留在地上與廠房內的舊式機台基座與早年鐵道貨運銜接的區位線索",
+      "感受鄰近南港車站與南港轉運站現代玻璃大樓林立之間，老紅磚倉庫的歷史溫度"
+    ],
+    "questions": [
+      "早期工廠為何喜歡採用「鋸齒狀朝北開窗」的屋頂結構？這對光線與室內溫度有何好處？",
+      "南港一帶曾有許多緊鄰鐵道的工廠，隨著鐵路地下化，這些工業遺產該如何與新興高鐵商圈共存？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p82",
+    "name": "胡適紀念館",
+    "wiki": "胡適紀念館",
+    "district": "南港區",
+    "category": "文化",
+    "year": 1958,
+    "yearLabel": "1958",
+    "lat": 25.0419,
+    "lng": 121.6152,
+    "tags": [
+      "文學",
+      "哲學",
+      "博物館"
+    ],
+    "summary": "中央研究院旁靜謐的白話文運動先驅故居，保留五四哲人原味書齋與手稿。",
+    "story": "胡適紀念館座落於南港中央研究院側畔，是五四新文化運動領袖、曾任中研院院長的胡適先生自 1958 年返臺定居直到 1962 年病逝前的故居。這棟簡潔典雅的白色平房洋屋為政府特別興建的院長宅邸，屋內原封不動保留了胡適先生生前閱讀寫作的書房、滿牆藏書、客廳沙發與每日使用的鋼筆眼鏡。對面山麓的胡適公園內設有其墓園，由著名思想家與學界後輩共同捐建，讓訪客在一片樟樹蟬鳴中，重新親近那句影響深遠的「大膽假設，小心求證」。",
+    "highlights": [
+      "透過原貌保留的書房窗景，觀察一代學術大師簡單樸實的日常閱讀空間",
+      "細看陳列館內胡適先生推動白話文運動、《自由中國》與中研院制度建設的史料",
+      "順遊馬路對面綠意盎然的胡適公園與中研院生態池，感受臺灣最高學術殿堂氛圍"
+    ],
+    "questions": [
+      "胡適先生在晚年堅持於南港偏僻鄉間領導中央研究院，他希望為臺灣學術界奠定什麼風氣？",
+      "從他提出的「大膽假設，小心求證」來看，這套科學態度對今日資訊爆炸時代有何意義？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p83",
+    "name": "南港公園",
+    "wiki": "南港公園",
+    "district": "南港區",
+    "category": "自然",
+    "year": 1988,
+    "yearLabel": "1988",
+    "lat": 25.0419,
+    "lng": 121.5924,
+    "tags": [
+      "湖泊",
+      "生態",
+      "公園"
+    ],
+    "summary": "擁有雙埤塘濕地與中式牌樓的 15 公頃山水綠洲，早年南港農業灌溉命脈。",
+    "story": "南港公園於 1988 年開闢啟用，面積超過 15 公頃，依偎著南港山系北麓與後山埤支脈，是東區罕見擁有天然廣大水域（原「後山埤」農業灌溉蓄水池）的都會森林公園。昔日這些陂塘肩負著調節周邊大片水稻田與茶園水源的重任，隨著都市化展開逐漸退去灌溉功能，轉型為具防洪滯洪與野生鳥類棲息價值的生態池。園內設有典雅中式紅色牌樓、九曲橋與環山森林步道，並因高地磁能量體驗區與茂密落羽松水岸風景，成為南港人晨運、賞鳥與緩慢深呼吸的私房秘境。",
+    "highlights": [
+      "站在湖畔跨橋眺望「後山埤」寬闊水域與南港山青翠稜線倒映水中的寧靜畫面",
+      "在濕地生態緩衝區尋找紅冠水雞、夜鷺、翠鳥與浮葉水生植物群落",
+      "串聯一旁的玉成公園與南港山登山口，觀察城市平原交接山麓的地形轉換"
+    ],
+    "questions": [
+      "臺北早期許多名為「埤」（如後山埤、大湖、碧湖）的公園湖泊，原本扮演了什麼農業機能？",
+      "在極端暴雨頻傳的今日，像南港公園這樣具備天然低窪湖泊的公園能為周邊社區提供什麼保護？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p84",
+    "name": "碧山巖開漳聖王廟",
+    "wiki": "碧山巖",
+    "district": "內湖區",
+    "category": "歷史",
+    "year": 1751,
+    "yearLabel": "1751",
+    "lat": 25.0972,
+    "lng": 121.588,
+    "tags": [
+      "清代",
+      "信仰",
+      "夜景"
+    ],
+    "summary": "內湖山巔兩百七十年開漳聖王重鎮，視野橫掃臺北盆地與基隆河曲流。",
+    "story": "碧山巖座落於內湖碧山頂端，肇建於清乾隆十六年（1751 年），傳說漳州先民黃氏攜帶開漳聖王香火拓墾內湖，某日見山腰巨石裂開分為三塊，視為神靈顯聖而建石室奉祀，後歷經擴建成為全臺規模最宏偉的開漳聖王廟。廟宇背倚五指山支脈、俯瞰整個臺北盆地與大直、松山機場，尤其黃昏與夜間的絕佳視角被譽為內湖最強夜景寶地。除了宗教信仰中心角色，正殿兩側保留的古樸石室祖廟遺跡與緊鄰的白石湖吊橋，共同構成山林人文觀光廊帶。",
+    "highlights": [
+      "在廟前寬敞觀景平台一覽蜿蜒的基隆河大直彎道、松山機場與台北 101",
+      "走訪保存至今、傳說為建廟起源的巨型裂石「石室開山廟」原始遺跡",
+      "串聯山坡櫻花階梯步道與一旁的白石湖吊橋，體驗內湖宗教與農業山的雙重風貌"
+    ],
+    "questions": [
+      "比較內湖「碧山巖」（漳州開漳聖王）與艋舺「龍山寺」（泉州觀音），反映出清代臺北怎樣的拓墾分佈？",
+      "為什麼早期移民開墾山坡聚落時，總習慣將信仰中心建在制高點的岩石裂縫或山嘴上？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p85",
+    "name": "大湖公園",
+    "wiki": "大湖公園",
+    "district": "內湖區",
+    "category": "自然",
+    "year": 1979,
+    "yearLabel": "1979",
+    "lat": 25.0837,
+    "lng": 121.602,
+    "tags": [
+      "湖泊",
+      "落羽松",
+      "風景"
+    ],
+    "summary": "「錦帶橋」倒影登上國際媒體版面，白鷺山麓如山水畫般的滯洪湖景。",
+    "story": "大湖公園於 1979 年正式落成，以面積達 10 公頃的天然湖泊「十四分陂」（昔稱白鷺湖）為核心，是內湖早期重要的農業灌溉埤塘與防洪滯洪系統。公園最負盛名的地標是一座採用中式古典石造圓拱設計的「錦帶橋」，晨霧瀰漫或夕陽西下時，半圓拱橋與湖面倒影恰好結成一個完美圓環，曾獲國際媒體評選為全球最美仙境之橋。近年周邊種植的大片落羽松林與水鳥棲地保護區，搭配捷運文湖線列車凌空劃過湖畔的獨特畫面，成為融合自然山水與現代交通的絕佳構圖。",
+    "highlights": [
+      "於晨霧或黃昏時段由湖畔眺望「錦帶橋」圓拱倒影與背景翠綠白鷺山構成的水墨畫面",
+      "冬季造訪湖西側轉紅的落羽松林，觀察水鳥在湖邊淺灘捕魚休憩的自然風景",
+      "拍攝捷運文湖線高架橋沿湖濱曲線優雅掠過山水間的都市奇景"
+    ],
+    "questions": [
+      "「大湖」在成為景觀公園與攝影名點前，對早年內湖農民的稻作農業扮演了什麼角色？",
+      "為何保留天然大型水域並打造防洪調節池，對於降雨集中的臺北盆地東側山麓特別關鍵？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p86",
+    "name": "白石湖吊橋與同心池",
+    "wiki": "白石湖吊橋",
+    "district": "內湖區",
+    "category": "自然",
+    "year": 2010,
+    "yearLabel": "2010",
+    "lat": 25.0983,
+    "lng": 121.5887,
+    "tags": [
+      "吊橋",
+      "農業",
+      "步道"
+    ],
+    "summary": "隱身內湖淺山的「龍骨」造型無懸索吊橋，串聯同心池、夫妻樹與有機草莓園。",
+    "story": "白石湖位於內湖五指山麓的群山盆地間，早期因盛產潔白砂岩而得名（非真有湖泊，而指地形環抱的盆谷）。2010 年啟用的白石湖吊橋全長 116 公尺，創新採用「無吊索直路式」龍骨鋼結構設計，跨距如一條盤繞在山谷樹冠層之上的紫色巨龍，行走其上平穩舒適且不遮蔽兩側視野。跨越吊橋後即進入保存純樸農村風貌的白石湖休閒農業區，沿線串聯了雙心形濕地水池「同心池」、高聳楠木「夫妻樹」及冬季知名的溫室觀光草莓園，展現臺北市難得的淺山農旅樣貌。",
+    "highlights": [
+      "體驗「龍骨造型」直路式吊橋與傳統高聳吊索吊橋在結構受力與穩定度上的差別",
+      "在「同心池」觀察水陸共生浮島濕地生態，辨認雙心形土堤與後山坡茶園農舍",
+      "感受內湖區僅需二十分鐘車程即能從高樓科技園區切換到山谷農園的地景對比"
+    ],
+    "questions": [
+      "白石湖與竹子湖地名中都有「湖」字，但兩者在地理意義與形成原因上有何相似與不同？",
+      "臺北市內保留像白石湖這樣的近郊休閒農業區，對都市糧食教育與觀光減壓有什麼價值？"
+    ],
+    "note": "白石湖吊橋若遇定期檢修或例行維護封閉時，請改由周邊替代步道通行。",
+    "noteLevel": "info",
+    "image": ""
+  },
+  {
+    "id": "p87",
+    "name": "金面山剪刀石（木山層石英砂岩）",
+    "wiki": "金面山 (臺北市)",
+    "district": "內湖區",
+    "category": "地質",
+    "year": 1995,
+    "yearLabel": "約 2,300 萬年前",
+    "lat": 25.091,
+    "lng": 121.5648,
+    "tags": [
+      "地質",
+      "砂岩",
+      "採石史"
+    ],
+    "summary": "內湖最夯攀岩棱線與閃亮石英砂岩絕壁，也是清代臺北府城城牆的巨石採場。",
+    "story": "金面山（又稱剪刀石山）標高 258 公尺，屬於五指山脈西伸支脈，地層以距今逾兩千萬年「木山層」安山岩質與石英砂岩為主。由於砂岩裡富含細微石英結晶，每逢晴天陽光斜射時整個山壁閃閃發光如金箔，因而得名「金面山」。鮮為人知的是，它竟是清光緒年間興建「臺北府城城牆」的三大採石場之一（北投唭哩岸與內湖金面山皆貢獻大量建材），步道旁迄今留存當年打鑿石楔痕跡與運送石材的古道坡面。攻頂著名的「剪刀石」巨岩更能 360 度飽覽內湖科技園區、松山機場與大屯群峰。",
+    "highlights": [
+      "沿線尋找清代先民開採臺北城牆石塊所遺留的「打石遺跡」鑿痕與方正切割石面",
+      "蹲低細看陽光照射下裸露岩坡閃爍微光的石英顆粒，體驗「金面山」地名由來",
+      "站在標高 258 公尺的剪刀石尖岩上眺望整個基隆河谷、大直與松山機場跑道"
+    ],
+    "questions": [
+      "清代工人沒有卡車與起重機，是如何把內湖金面山沉重的巨石搬運過基隆河送去蓋臺北城牆的？",
+      "這條海拔不到三百公尺的親山步道，為何沿途卻擁有近似臺灣中級高山的陡峭岩壁與拉繩體驗？"
+    ],
+    "note": "部分砂岩陡坡需手腳並用攀爬，建議穿著防滑鞋具並避免雨後濕滑前往。",
+    "noteLevel": "info",
+    "image": ""
+  },
+  {
+    "id": "p88",
+    "name": "松山慈祐宮",
+    "wiki": "松山慈祐宮",
+    "district": "松山區",
+    "category": "歷史",
+    "year": 1753,
+    "yearLabel": "1753",
+    "lat": 25.051,
+    "lng": 121.5778,
+    "tags": [
+      "清代",
+      "信仰",
+      "錫口"
+    ],
+    "summary": "鎮守昔日基隆河「錫口」渡口的百年媽祖古廟，點亮饒河街夜市璀璨牌樓。",
+    "story": "松山慈祐宮創建於清乾隆十八年（1753 年），由福建泉州移民陳復禮等人倡建，原名「錫口媽祖宮」。松山古稱「錫口」，昔日是基隆河沿岸聯繫汐止、基隆與大稻埕的重要河港渡口與米糧轉運站，慈祐宮正坐北朝南面迎渡船河岸，庇佑往來船夫商旅。歷經兩百餘年香火興盛與數度重修擴建，如今展現六層樓高的壯麗廟宇量體，保有珍貴的「利濟參天」乾隆古匾、石獅與繁麗剪黏工藝；而廟宇緊鄰的饒河街觀光夜市更是臺北最具人氣的夜市之一，延續百年錫口河港商業生命力。",
+    "highlights": [
+      "辨認廟內懸掛的清代乾隆年間「利濟參天」等珍貴古匾與石雕工藝",
+      "欣賞六層樓高屋脊上極具氣勢的雙龍搶珠與人物交趾陶剪黏裝飾",
+      "傍晚從廟前廣場步入饒河街夜市與後方彩虹橋，體驗古廟與河岸夜生活交會"
+    ],
+    "questions": [
+      "松山古名「錫口」在清代河運系統中扮演了什麼樣的角色？慈祐宮大門為何朝向特定方向？",
+      "這座兩百七十年老廟在現代捷運開通與夜市高度觀光化後，建築規模經歷了哪些向上擴張？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p89",
+    "name": "臺北偶戲館",
+    "wiki": "台北偶戲館",
+    "district": "松山區",
+    "category": "文化",
+    "year": 2004,
+    "yearLabel": "2004",
+    "lat": 25.0488,
+    "lng": 121.562,
+    "tags": [
+      "博物館",
+      "傳統藝術",
+      "布袋戲"
+    ],
+    "summary": "典藏逾萬件布袋戲、皮影戲與懸絲偶的奇幻殿堂，延續臺灣操偶工藝薪火。",
+    "story": "臺北偶戲館開館於 2004 年，座落於市民大道與京華城舊址對面的威京社區文化空間（由台原亞洲偶戲博物館林經甫先生長年收藏捐贈奠基）。這裡是臺灣最具規模與專業度的偶戲文化基地，典藏超過一萬一千件跨越百年的布袋戲偶、傳統皮影戲、魁儡懸絲偶與來自亞洲各地的珍稀偶劇文物。不同於單純隔著玻璃展示，館內強調互動操作與劇場演出，讓觀眾親手戴起戲偶感受指尖演繹喜怒哀樂的技藝，保存這項深植於臺灣廟口文化與電視黃金歲月的非物質文化遺產。",
+    "highlights": [
+      "近距離細看傳統木雕布袋戲偶精巧的五官彩繪、刺繡戲服與可動式機關眼嘴",
+      "比較臺灣本土「掌中戲」、南臺灣「皮影戲」與歐亞「懸絲偶」的操控力學差異",
+      "在互動戲台區親手嘗試操演木偶，體驗傳統演師「一口說盡千古事」的深厚功力"
+    ],
+    "questions": [
+      "從早期廟口酬神演戲、1970 年代轟動全臺的電視布袋戲到當代跨界偶劇，這項藝術如何不斷進化？",
+      "面對數位動畫與短影音衝擊，實體「偶戲博物館」如何吸引年輕世代重新走近傳統表演工藝？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  },
+  {
+    "id": "p90",
+    "name": "民生社區富錦街林蔭道",
+    "wiki": "民生社區",
+    "district": "松山區",
+    "category": "自然",
+    "year": 1970,
+    "yearLabel": "1970",
+    "lat": 25.0609,
+    "lng": 121.5612,
+    "tags": [
+      "綠蔭",
+      "都市規劃",
+      "生活圈"
+    ],
+    "summary": "1960 年代引進美式「鄰里單元」規劃的示範社區，臺灣最具代表性林蔭街廓。",
+    "story": "民生社區於 1960 至 1970 年代開發成形，是戰後臺灣第一個全面導入美式「鄰里單元」（Neighborhood Unit）都市規劃理論的大型模範住宅區，將污水下水道、電線地下化、寬敞人行道與星羅棋布的鄰里小公園一次納入整體設計。歷經半世紀生長，以「富錦街」為首的各條林蔭大道兩旁，高聳的菩提樹、小葉欖仁與茄苳樹冠在道路上空交織成遮天綠隧，過濾掉臺北市中心的車流喧囂。低矮老公寓一樓林立著設計選物店、獨立書店與質感咖啡廳，營造出全臺獨一無二的緩慢都市生活美學。",
+    "highlights": [
+      "漫步富錦街遮天蔽日的綠蔭隧道，感受行道樹樹冠閉合所創造的天然降溫效應",
+      "觀察低矮寬敞的人行道尺度、巷弄退縮空間與分布均勻的社區鄰里公園系統",
+      "體驗「巷弄隱藏小店與老居民日常共存」的松山區獨特人文社區節奏"
+    ],
+    "questions": [
+      "為何早在五十多年前興建的民生社區，至今仍被建築學者譽為全臺最宜居的都市規劃典範？",
+      "鄰里街區在咖啡廳與文創店吸引觀光人潮後，該如何守護原本居民所珍視的靜謐生活品質？"
+    ],
+    "note": "",
+    "noteLevel": "",
+    "image": ""
+  }
+]
+  </script>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script defer src="https://unpkg.com/@esotericsoftware/spine-player@4.3.2/dist/iife/spine-player.js"></script>
+  <script>
+  (() => {
+    "use strict";
+
+    // ================== Constants & State ==================
+    const STORAGE_EXPLORED = "taipei_explored_v4";
+    const STORAGE_MEDIA    = "taipei_media_v2"; // Upgraded from 240-char cache to 600-char
+    const WIKI_EXTRACT_MAX = 600;
+    const CAT_COLORS = { "歷史": "#d96b43", "文化": "#4d9de0", "地質": "#9b72cf", "自然": "#44af69" };
+    const CAT_CLASS  = { "歷史": "hist",    "文化": "cult",    "地質": "geo",     "自然": "nat" };
+    const CAT_ICON   = { "歷史": "古",      "文化": "文",      "地質": "岩",      "自然": "林" };
+    const DISTRICTS_ORDER = [
+      "中正區", "北投區", "大同區", "士林區", "萬華區", "大安區",
+      "信義區", "中山區", "文山區", "南港區", "內湖區", "松山區"
+    ];
+
+    const POIS = JSON.parse(document.getElementById("pois-data").textContent);
+    const POI_MAP = new Map(POIS.map(p => [p.id, p]));
+
+    let exploredSet = loadJson(STORAGE_EXPLORED, []);
+    exploredSet = new Set(Array.isArray(exploredSet) ? exploredSet : []);
+    let mediaCache = loadJson(STORAGE_MEDIA, {});
+    if (!mediaCache || typeof mediaCache !== "object") mediaCache = {};
+
+    const state = {
+      search: "",
+      category: "ALL",
+      district: "ALL",
+      tag: "",
+      onlyUnexplored: false,
+      showRoute: false,
+      selectedId: null,
+      activeTab: "list"
+    };
+
+    const inflightMedia = new Map();
+    const markers = new Map();
+    let routeLayer = null;
+    let routeMarkers = null;
+
+    // ================== Utilities ==================
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch { return fallback; }
+    }
+    function saveJson(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+    }
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    function truncateText(text, maxLen) {
+      const s = String(text || "").replace(/\s+/g, " ").trim();
+      if (s.length <= maxLen) return s;
+      return s.slice(0, maxLen).replace(/[，、；：,;: ]+$/, "") + "⋯";
+    }
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.asin(Math.sqrt(a));
+    }
+    function formatDist(km) {
+      return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(2)} km`;
+    }
+    function getNearby(poi, count = 3) {
+      return POIS
+        .filter(other => other.id !== poi.id)
+        .map(other => ({ poi: other, dist: haversineKm(poi.lat, poi.lng, other.lat, other.lng) }))
+        .sort((a, b) => a.dist - b.dist)
+        .slice(0, count);
+    }
+
+    // Check if POI matches current filters (optionally ignoring category/district for dynamic counts)
+    function matchesFilter(p, { ignoreCat = false, ignoreDist = false } = {}) {
+      if (!ignoreCat && state.category !== "ALL" && p.category !== state.category) return false;
+      if (!ignoreDist && state.district !== "ALL" && p.district !== state.district) return false;
+      if (state.onlyUnexplored && exploredSet.has(p.id)) return false;
+      if (state.tag && !(p.tags || []).includes(state.tag)) return false;
+      if (state.search) {
+        const q = state.search.toLowerCase();
+        const hay = [
+          p.name, p.district, p.category, p.yearLabel, String(p.year),
+          p.summary, p.story, p.note,
+          ...(p.highlights || []), ...(p.questions || []), ...(p.tags || [])
+        ].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }
+
+    // ================== Map Init (4 Base Layers) ==================
+    const map = L.map("map", {
+      center: [25.056, 121.535],
+      zoom: 12,
+      zoomControl: false,
+      minZoom: 10,
+      maxZoom: 18
+    });
+    L.control.zoom({ position: "bottomleft" }).addTo(map);
+
+    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap"
+    });
+    const nlscLayer = L.tileLayer("https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}", {
+      maxZoom: 18,
+      attribution: "&copy; 國土測繪中心 NLSC"
+    });
+    const esriLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+      maxZoom: 18,
+      attribution: "&copy; Esri World Imagery"
+    });
+    const topoLayer = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+      maxZoom: 17,
+      attribution: "&copy; OpenTopoMap"
+    });
+
+    // Default to OSM, switchable across 4 layers
+    osmLayer.addTo(map);
+    L.control.layers({
+      "OSM 街道圖": osmLayer,
+      "繁中 NLSC 臺灣圖資": nlscLayer,
+      "Esri 衛星影像": esriLayer,
+      "OpenTopo 地形圖": topoLayer
+    }, null, { position: "topright" }).addTo(map);
+
+    function syncZoomClasses() {
+      const z = map.getZoom();
+      const mapEl = document.getElementById("map");
+      mapEl.classList.toggle("show-labels", z >= 14);
+      const isLarge = z >= 13;
+      markers.forEach((marker, id) => {
+        const el = marker.getElement();
+        if (!el) return;
+        const pin = el.querySelector(".poi-pin");
+        if (pin) pin.classList.toggle("large", isLarge);
+      });
+    }
+    map.on("zoomend", syncZoomClasses);
+
+    function createPinIcon(poi) {
+      const isSelected = state.selectedId === poi.id;
+      const isDone = exploredSet.has(poi.id);
+      const isWarn = poi.noteLevel === "warning";
+      const zLarge = map.getZoom() >= 13;
+      const bg = CAT_COLORS[poi.category] || "#666";
+      const html = `
+        <div class="poi-marker-wrap ${isSelected ? "is-selected" : ""}">
+          <div class="poi-label">${escapeHtml(poi.name)}</div>
+          <div class="poi-pin ${zLarge ? "large" : ""} ${isSelected ? "selected" : ""} ${isDone ? "explored" : ""}" style="background:${bg};">
+            ${escapeHtml(CAT_ICON[poi.category] || "•")}
+            ${isWarn ? '<span class="warn-bang">!</span>' : ""}
+            ${isDone ? '<span class="done-check">✓</span>' : ""}
+          </div>
+        </div>
+      `;
+      return L.divIcon({
+        className: "",
+        html,
+        iconSize: [30, 30],
+        iconAnchor: [15, 15]
+      });
+    }
+
+    function initMarkers() {
+      POIS.forEach(poi => {
+        const marker = L.marker([poi.lat, poi.lng], {
+          icon: createPinIcon(poi),
+          zIndexOffset: state.selectedId === poi.id ? 900 : (poi.noteLevel === "warning" ? 200 : 0)
+        });
+        marker.on("click", () => selectPoi(poi.id, { pan: true, openModal: false }));
+        marker.on("dblclick", () => selectPoi(poi.id, { pan: true, openModal: true }));
+        markers.set(poi.id, marker);
+      });
+    }
+
+    function updateMarkers() {
+      const filtered = POIS.filter(p => matchesFilter(p));
+      const visibleIds = new Set(filtered.map(p => p.id));
+      POIS.forEach(poi => {
+        const marker = markers.get(poi.id);
+        if (visibleIds.has(poi.id)) {
+          marker.setIcon(createPinIcon(poi));
+          marker.setZIndexOffset(state.selectedId === poi.id ? 900 : (poi.noteLevel === "warning" ? 200 : 0));
+          if (!map.hasLayer(marker)) marker.addTo(map);
+        } else {
+          if (map.hasLayer(marker)) map.removeLayer(marker);
+        }
+      });
+      syncZoomClasses();
+      return filtered;
+    }
+
+    // Era route (1712 關渡宮 -> 2022 臺北表演藝術中心)
+    function buildEraRoute() {
+      const built = POIS
+        .filter(p =>
+          p.year >= 1712 && p.year <= 2022 &&
+          !/萬年前|年前|火山|地熱|堰塞湖|熔岩|河蝕|五指山層/.test(p.yearLabel)
+        )
+        .sort((a, b) => a.year - b.year || a.id.localeCompare(b.id));
+      const latlngs = built.map(p => [p.lat, p.lng]);
+      if (routeLayer) map.removeLayer(routeLayer);
+      if (routeMarkers) map.removeLayer(routeMarkers);
+      routeLayer = L.polyline(latlngs, {
+        color: "#e09f3e",
+        weight: 2.6,
+        opacity: 0.78,
+        dashArray: "7, 7"
+      });
+      routeMarkers = L.layerGroup([
+        L.circleMarker(latlngs[0], { radius: 8, color: "#fff", fillColor: "#44af69", fillOpacity: 1, weight: 2 })
+          .bindTooltip("起點：1712 關渡宮", { permanent: false }),
+        L.circleMarker(latlngs[latlngs.length - 1], { radius: 8, color: "#fff", fillColor: "#e09f3e", fillOpacity: 1, weight: 2 })
+          .bindTooltip("終點：2022 臺北表演藝術中心", { permanent: false })
+      ]);
+      if (state.showRoute) {
+        routeLayer.addTo(map);
+        routeMarkers.addTo(map);
+      }
+    }
+
+    // ================== 3-Layer Auto Image & Wiki Summary Pipeline ==================
+    async function fetchJsonWithTimeout(url, timeoutMs = 8000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch { return null; }
+      finally { clearTimeout(timer); }
+    }
+
+    function isGoodPhotoUrl(url) {
+      if (!url) return false;
+      const lower = url.toLowerCase();
+      if (lower.endsWith(".svg") || lower.includes("flag_of") || lower.includes("coat_of_arms") || lower.includes("locator")) return false;
+      return /\.(jpe?g|png|webp)(\?|$)/i.test(lower) || lower.includes("upload.wikimedia.org");
+    }
+
+    async function fetchPoiMedia(poi) {
+      // Local downloaded image always wins if present
+      if (poi.image) {
+        const cached = mediaCache[poi.id] || {};
+        if (cached.extract && cached.ts && (Date.now() - cached.ts < 1000 * 60 * 60 * 24 * 14)) {
+          return { ...cached, img: poi.image, srcLabel: "本地圖檔" };
+        }
+      }
+      const cached = mediaCache[poi.id];
+      if (cached && cached.ts && (Date.now() - cached.ts < 1000 * 60 * 60 * 24 * 7)) {
+        return poi.image ? { ...cached, img: poi.image, srcLabel: "本地圖檔" } : cached;
+      }
+      if (inflightMedia.has(poi.id)) return inflightMedia.get(poi.id);
+
+      const job = (async () => {
+        let img = poi.image || "";
+        let srcLabel = poi.image ? "本地圖檔" : "";
+        let extract = "";
+        let pageUrl = "";
+
+        // Layer 1: zh.wikipedia exact article summary
+        const wikiTitle = poi.wiki || poi.name;
+        const s1 = await fetchJsonWithTimeout(`https://zh.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`);
+        if (s1 && s1.type !== "disambiguation") {
+          if (s1.extract) extract = truncateText(s1.extract, WIKI_EXTRACT_MAX);
+          if (s1.content_urls && s1.content_urls.desktop) pageUrl = s1.content_urls.desktop.page;
+          const candImg = (s1.originalimage && s1.originalimage.source) || (s1.thumbnail && s1.thumbnail.source) || "";
+          if (!img && isGoodPhotoUrl(candImg)) {
+            img = (s1.thumbnail && s1.thumbnail.source) ? s1.thumbnail.source.replace(/\/\d+px-/, "/1000px-") : candImg;
+            srcLabel = "維基百科條目影像";
+          }
+        }
+
+        // Layer 2: zh.wikipedia search API
+        if (!img || !extract) {
+          const cleanName = poi.name.replace(/[（(].*?[）)]/g, "").trim();
+          const sr = await fetchJsonWithTimeout(
+            `https://zh.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanName + " 台北")}&srlimit=3&format=json&origin=*`
+          );
+          const hits = sr?.query?.search || [];
+          if (hits.length > 0) {
+            const hitTitle = hits[0].title;
+            const s2 = await fetchJsonWithTimeout(`https://zh.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hitTitle)}`);
+            if (s2 && s2.type !== "disambiguation") {
+              if (!extract && s2.extract) extract = truncateText(s2.extract, WIKI_EXTRACT_MAX);
+              if (!pageUrl && s2.content_urls?.desktop?.page) pageUrl = s2.content_urls.desktop.page;
+              const cand2 = (s2.thumbnail && s2.thumbnail.source) || (s2.originalimage && s2.originalimage.source) || "";
+              if (!img && isGoodPhotoUrl(cand2)) {
+                img = cand2.replace(/\/\d+px-/, "/1000px-");
+                srcLabel = "維基百科搜尋影像";
+              }
+            }
+          }
+        }
+
+        // Layer 3: Wikimedia Commons GPS geosearch
+        if (!img) {
+          const geo = await fetchJsonWithTimeout(
+            `https://commons.wikimedia.org/w/api.php?action=query&generator=geosearch&ggscoord=${poi.lat}|${poi.lng}&ggsradius=600&ggsnamespace=6&ggslimit=6&prop=imageinfo&iiprop=url&iiurlwidth=1000&format=json&origin=*`
+          );
+          const pages = Object.values(geo?.query?.pages || {});
+          for (const pg of pages) {
+            const ii = pg?.imageinfo?.[0];
+            const cand3 = ii?.thumburl || ii?.url || "";
+            if (isGoodPhotoUrl(cand3)) {
+              img = cand3;
+              srcLabel = "Wikimedia Commons GPS";
+              break;
+            }
+          }
+        }
+
+        const result = { img, srcLabel, extract, pageUrl, ts: Date.now() };
+        mediaCache[poi.id] = result;
+        saveJson(STORAGE_MEDIA, mediaCache);
+        inflightMedia.delete(poi.id);
+        return poi.image ? { ...result, img: poi.image, srcLabel: "本地圖檔" } : result;
+      })();
+
+      inflightMedia.set(poi.id, job);
+      return job;
+    }
+
+    function prefetchNeighbors(poi) {
+      getNearby(poi, 2).forEach(({ poi: np }) => {
+        if (!mediaCache[np.id] && !np.image) {
+          fetchPoiMedia(np).catch(() => {});
+        }
+      });
+    }
+
+    // ================== Dynamic Counts & Filters ==================
+    function updateCountsAndDropdown() {
+      // Category chips count (ignore current category filter so user sees available counts)
+      document.querySelectorAll(".chip[data-cat]").forEach(btn => {
+        const cat = btn.dataset.cat;
+        const cnt = POIS.filter(p => matchesFilter(p, { ignoreCat: true }) && (cat === "ALL" || p.category === cat)).length;
+        if (cat === "ALL") {
+          btn.textContent = `全部 (${cnt})`;
+        } else {
+          btn.innerHTML = `<span class="dot" style="background:${CAT_COLORS[cat]}"></span>${cat} (${cnt})`;
+        }
+      });
+
+      // District select count
+      const sel = document.getElementById("district-select");
+      const currentVal = state.district;
+      const totalDist = POIS.filter(p => matchesFilter(p, { ignoreDist: true })).length;
+      let opts = `<option value="ALL">全部行政區 (${totalDist})</option>`;
+      DISTRICTS_ORDER.forEach(d => {
+        const c = POIS.filter(p => matchesFilter(p, { ignoreDist: true }) && p.district === d).length;
+        opts += `<option value="${d}" ${currentVal === d ? "selected" : ""}>${d} (${c})</option>`;
+      });
+      sel.innerHTML = opts;
+      sel.value = currentVal;
+    }
+
+    function updateProgressUI() {
+      const done = exploredSet.size;
+      const total = POIS.length;
+      document.getElementById("progress-text").textContent = `已探索 ${done} / ${total}`;
+      document.getElementById("progress-fill").style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    function renderAll() {
+      updateCountsAndDropdown();
+      updateProgressUI();
+      const filtered = updateMarkers();
+      renderList(filtered);
+      if (state.selectedId && POI_MAP.has(state.selectedId)) {
+        renderSidebarDetail(POI_MAP.get(state.selectedId));
+      }
+    }
+
+    // ================== Render Sidebar List ==================
+    function renderList(filtered) {
+      document.getElementById("list-count").textContent = filtered.length;
+      const container = document.getElementById("sidebar-list-view");
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="text-align:center;color:var(--text-muted);padding:38px 16px;font-size:13px;">找不到符合條件的景點，試試清除關鍵字或切換標籤吧。</div>`;
+        return;
+      }
+      container.innerHTML = `
+        <div class="list-meta">
+          <span>顯示 ${filtered.length} / ${POIS.length} 處景點</span>
+          <span>${state.tag ? `#${escapeHtml(state.tag)}` : "雙擊地圖可直接開大圖"}</span>
+        </div>
+      ` + filtered.map(p => {
+        const isDone = exploredSet.has(p.id);
+        const isWarn = p.noteLevel === "warning";
+        return `
+          <div class="poi-card ${state.selectedId === p.id ? "selected" : ""}" data-id="${p.id}">
+            <div class="poi-card-top">
+              <div class="poi-card-title">${escapeHtml(p.name)}</div>
+              <span class="badge ${CAT_CLASS[p.category]}">${escapeHtml(p.category)}</span>
+            </div>
+            <div class="poi-card-sub">
+              <span>${escapeHtml(p.district)}</span>
+              <span>${escapeHtml(p.yearLabel)}</span>
+              ${isWarn ? '<span class="badge warn">! 狀態提醒</span>' : ""}
+              ${isDone ? '<span class="badge done">✓ 已探索</span>' : ""}
+            </div>
+            <div class="poi-card-summary">${escapeHtml(p.summary)}</div>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll(".poi-card").forEach(card => {
+        card.addEventListener("click", () => selectPoi(card.dataset.id, { pan: true, openModal: false }));
+      });
+    }
+
+    // ================== Render Sidebar Detail ==================
+    async function renderSidebarDetail(poi) {
+      const box = document.getElementById("sidebar-detail-view");
+      const isDone = exploredSet.has(poi.id);
+      const nearby = getNearby(poi, 3);
+      const noteHtml = poi.note ? `
+        <div class="alert-box ${poi.noteLevel === "warning" ? "warning" : "info"}">
+          <span>${poi.noteLevel === "warning" ? "⚠️" : "ℹ️"}</span>
+          <div>${escapeHtml(poi.note)}</div>
+        </div>
+      ` : "";
+      const tagsHtml = (poi.tags || []).map(t => `<span class="badge" style="background:rgba(255,255,255,0.08);color:#d0dbe6;">#${escapeHtml(t)}</span>`).join("");
+
+      box.innerHTML = `
+        <div class="detail-hero">
+          <img id="sb-img" style="display:none;" alt="${escapeHtml(poi.name)}" />
+          <div class="detail-hero-fallback" id="sb-img-fb">正在抓取景點影像⋯</div>
+          <span class="hero-src" id="sb-img-src" style="display:none;"></span>
+        </div>
+        <h3 class="detail-title">${escapeHtml(poi.name)}</h3>
+        <div class="detail-meta-row">
+          <span class="badge ${CAT_CLASS[poi.category]}">${escapeHtml(poi.category)}</span>
+          <span class="badge" style="background:rgba(255,255,255,0.08);color:#e2e8f0;">${escapeHtml(poi.district)}</span>
+          <span class="badge" style="background:var(--accent-soft);color:#f6c97a;">${escapeHtml(poi.yearLabel)}</span>
+          ${tagsHtml}
+        </div>
+        ${noteHtml}
+        <p class="detail-summary">${escapeHtml(poi.summary)}</p>
+        <p class="detail-story">${escapeHtml(poi.story)}</p>
+        <div class="detail-actions">
+          <button class="btn primary" id="sb-open-modal">📖 放大完整導覽卡</button>
+          <button class="btn ${isDone ? "active" : ""}" id="sb-toggle-done">${isDone ? "✓ 已探索" : "標記已探索"}</button>
+        </div>
+        <div class="nearby-box">
+          <div class="section-label">📍 附近順遊推薦</div>
+          ${nearby.map(({ poi: np, dist }) => `
+            <div class="nearby-item" data-jump="${np.id}">
+              <div>
+                <div class="nearby-name">${escapeHtml(np.name)}</div>
+                <div class="nearby-meta">${escapeHtml(np.district)} ・ ${escapeHtml(np.category)}</div>
+              </div>
+              <span class="nearby-dist">${formatDist(dist)}</span>
+            </div>
+          `).join("")}
+        </div>
+      `;
+
+      box.querySelector("#sb-open-modal").onclick = () => openModal(poi);
+      box.querySelector("#sb-toggle-done").onclick = () => toggleExplored(poi.id);
+      box.querySelectorAll(".nearby-item").forEach(el => {
+        el.onclick = () => selectPoi(el.dataset.jump, { pan: true, openModal: false });
+      });
+
+      const media = await fetchPoiMedia(poi);
+      if (state.selectedId !== poi.id) return;
+      const imgEl = box.querySelector("#sb-img");
+      const fbEl = box.querySelector("#sb-img-fb");
+      const srcEl = box.querySelector("#sb-img-src");
+      if (media.img && imgEl) {
+        imgEl.onload = () => {
+          imgEl.style.display = "block";
+          if (fbEl) fbEl.style.display = "none";
+        };
+        imgEl.onerror = () => {
+          imgEl.style.display = "none";
+          if (fbEl) { fbEl.style.display = "grid"; fbEl.textContent = "目前暫無可載入影像（可執行 download_images.py 補圖）"; }
+        };
+        imgEl.src = media.img;
+        if (srcEl && media.srcLabel) { srcEl.textContent = media.srcLabel; srcEl.style.display = "block"; }
+      } else if (fbEl) {
+        fbEl.textContent = "暫無符合影像（可點擊完整導覽查看維基條目）";
+      }
+    }
+
+    // ================== Selection & Tabs ==================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.getElementById("tab-list").classList.toggle("active", tabName === "list");
+      document.getElementById("tab-detail").classList.toggle("active", tabName === "detail");
+      document.getElementById("sidebar-list-view").style.display = tabName === "list" ? "block" : "none";
+      document.getElementById("sidebar-detail-view").style.display = tabName === "detail" ? "block" : "none";
+      document.getElementById("sidebar").classList.remove("hidden-mobile");
+    }
+
+    function selectPoi(id, { pan = true, openModal: shouldOpen = false, autoExplore = false } = {}) {
+      const poi = POI_MAP.get(id);
+      if (!poi) return;
+      state.selectedId = id;
+      if (autoExplore && !exploredSet.has(id)) {
+        exploredSet.add(id);
+        saveJson(STORAGE_EXPLORED, [...exploredSet]);
+      }
+      if (pan) {
+        map.flyTo([poi.lat, poi.lng], Math.max(map.getZoom(), 15), { duration: 0.75 });
+      }
+      switchTab("detail");
+      renderAll();
+      updateGuideSpeech(poi);
+      prefetchNeighbors(poi);
+      if (shouldOpen) openModal(poi);
+    }
+
+    function toggleExplored(id) {
+      if (exploredSet.has(id)) exploredSet.delete(id);
+      else exploredSet.add(id);
+      saveJson(STORAGE_EXPLORED, [...exploredSet]);
+      renderAll();
+      if (document.getElementById("modal-backdrop").classList.contains("open") && state.selectedId === id) {
+        updateModalExploreBtn(id);
+      }
+    }
+
+    // ================== Big Modal ==================
+    function updateModalExploreBtn(id) {
+      const btn = document.getElementById("modal-toggle-explored");
+      const done = exploredSet.has(id);
+      btn.textContent = done ? "✓ 已標記探索（點此取消）" : "標記為已探索";
+      btn.classList.toggle("primary", !done);
+      btn.classList.toggle("active", done);
+    }
+
+    async function openModal(poi) {
+      if (!exploredSet.has(poi.id)) {
+        exploredSet.add(poi.id);
+        saveJson(STORAGE_EXPLORED, [...exploredSet]);
+        renderAll();
+      }
+      state.selectedId = poi.id;
+      const backdrop = document.getElementById("modal-backdrop");
+      backdrop.classList.add("open");
+      document.getElementById("modal-scroll").scrollTop = 0;
+
+      document.getElementById("modal-title").textContent = poi.name;
+      document.getElementById("modal-summary").textContent = poi.summary;
+      document.getElementById("modal-story").textContent = poi.story;
+      document.getElementById("modal-badges").innerHTML = `
+        <span class="badge ${CAT_CLASS[poi.category]}">${escapeHtml(poi.category)}</span>
+        <span class="badge" style="background:rgba(15,20,25,0.7);color:#f8fafc;border:1px solid rgba(255,255,255,0.2);">${escapeHtml(poi.district)}</span>
+        <span class="badge" style="background:rgba(224,159,62,0.22);color:#fde68a;border:1px solid rgba(224,159,62,0.5);">${escapeHtml(poi.yearLabel)}</span>
+        ${(poi.tags || []).map(t => `<span class="badge" style="background:rgba(15,20,25,0.65);color:#cbd5e1;">#${escapeHtml(t)}</span>`).join("")}
+      `;
+      document.getElementById("modal-note").innerHTML = poi.note ? `
+        <div class="alert-box ${poi.noteLevel === "warning" ? "warning" : "info"}">
+          <span>${poi.noteLevel === "warning" ? "⚠️" : "ℹ️"}</span>
+          <div>${escapeHtml(poi.note)}</div>
+        </div>
+      ` : "";
+      document.getElementById("modal-highlights").innerHTML = (poi.highlights || []).map(h => `<li>${escapeHtml(h)}</li>`).join("");
+      document.getElementById("modal-questions").innerHTML = (poi.questions || []).map(q => `<li>${escapeHtml(q)}</li>`).join("");
+      updateModalExploreBtn(poi.id);
+
+      const nearby = getNearby(poi, 3);
+      document.getElementById("modal-nearby").innerHTML = nearby.map(({ poi: np, dist }) => `
+        <div class="nearby-card" data-jump="${np.id}">
+          <div class="nearby-name">${escapeHtml(np.name)}</div>
+          <div class="nearby-meta" style="margin:3px 0 6px;">${escapeHtml(np.district)}・${escapeHtml(np.category)}・${escapeHtml(np.yearLabel)}</div>
+          <span class="nearby-dist">${formatDist(dist)}</span>
+        </div>
+      `).join("");
+      document.querySelectorAll("#modal-nearby .nearby-card").forEach(el => {
+        el.onclick = () => selectPoi(el.dataset.jump, { pan: true, openModal: true });
+      });
+
+      // Reset media UI
+      const img = document.getElementById("modal-img");
+      const fb = document.getElementById("modal-img-fallback");
+      const src = document.getElementById("modal-img-src");
+      const wikiText = document.getElementById("modal-wiki-extract");
+      const wikiLink = document.getElementById("modal-wiki-link");
+      img.style.display = "none";
+      fb.style.display = "grid";
+      fb.textContent = "載入高解析影像中⋯";
+      src.style.display = "none";
+      wikiText.textContent = "正在自動抓取維基百科摘要（上限 600 字）⋯";
+      wikiLink.style.display = "none";
+
+      prefetchNeighbors(poi);
+      const media = await fetchPoiMedia(poi);
+      if (state.selectedId !== poi.id) return;
+
+      if (media.img) {
+        img.onload = () => { img.style.display = "block"; fb.style.display = "none"; };
+        img.onerror = () => { img.style.display = "none"; fb.style.display = "grid"; fb.textContent = "影像無法載入"; };
+        img.src = media.img;
+        if (media.srcLabel) { src.textContent = media.srcLabel; src.style.display = "block"; }
+      } else {
+        fb.textContent = "暫無可載入維基影像（可執行 download_images.py 批次抓圖）";
+      }
+
+      wikiText.textContent = media.extract || "暫無中文維基摘要，或目前處於離線狀態。";
+      if (media.pageUrl) {
+        wikiLink.href = media.pageUrl;
+        wikiLink.style.display = "inline-block";
+      }
+    }
+
+    function closeModal() {
+      document.getElementById("modal-backdrop").classList.remove("open");
+    }
+
+    function navigateModal(step) {
+      const list = POIS.filter(p => matchesFilter(p));
+      const pool = list.length ? list : POIS;
+      const idx = pool.findIndex(p => p.id === state.selectedId);
+      const next = pool[(idx + step + pool.length) % pool.length];
+      selectPoi(next.id, { pan: true, openModal: true });
+    }
+
+    // ================== Random Time-Travel Adventure ==================
+    function randomAdventure() {
+      const unvisited = POIS.filter(p => !exploredSet.has(p.id));
+      const pool = unvisited.length ? unvisited : POIS;
+      const target = pool[Math.floor(Math.random() * pool.length)];
+
+      const overlay = document.getElementById("warp-overlay");
+      document.getElementById("warp-year").textContent = target.yearLabel;
+      document.getElementById("warp-name").textContent = `${target.district} ・ ${target.name}`;
+      overlay.classList.add("show");
+      setTimeout(() => {
+        overlay.classList.remove("show");
+        selectPoi(target.id, { pan: true, openModal: true, autoExplore: true });
+      }, 680);
+    }
+
+    // ================== Spine Guide Integration (Graceful Fallback) ==================
+    function updateGuideSpeech(poi) {
+      const bubble = document.getElementById("guide-bubble");
+      if (poi.noteLevel === "warning") {
+        bubble.innerHTML = `<strong>⚠️ ${escapeHtml(poi.name)}</strong><br>${escapeHtml(truncateText(poi.note, 58))}`;
+      } else {
+        bubble.innerHTML = `<strong>${escapeHtml(poi.name)}</strong>（${escapeHtml(poi.yearLabel)}）<br>${escapeHtml(truncateText(poi.summary, 46))}`;
+      }
+    }
+
+    async function tryInitSpineGuide() {
+      const stage = document.getElementById("guide-stage");
+      const container = document.getElementById("spine-container");
+      const fallback = document.getElementById("guide-fallback");
+      const statusEl = document.getElementById("guide-status");
+
+      // Avoid CORS console errors when opened directly from file://
+      if (location.protocol === "file:") {
+        statusEl.textContent = "本機開啟・簡易模式";
+        return;
+      }
+
+      try {
+        const [jRes, aRes] = await Promise.all([
+          fetch("./XMO-07_V1.0.json", { method: "HEAD" }),
+          fetch("./XMO-07_V1.0.atlas", { method: "HEAD" })
+        ]);
+        if (!jRes.ok || !aRes.ok) {
+          statusEl.textContent = "未偵測 Spine 模型";
+          return;
+        }
+      } catch {
+        statusEl.textContent = "輕量待機模式";
+        return;
+      }
+
+      // Retry briefly for deferred spine-player.js script
+      let tries = 0;
+      const boot = () => {
+        if (window.spine && window.spine.SpinePlayer) {
+          container.style.display = "block";
+          fallback.style.display = "none";
+          try {
+            new window.spine.SpinePlayer("spine-container", {
+              jsonUrl: "./XMO-07_V1.0.json",
+              atlasUrl: "./XMO-07_V1.0.atlas",
+              animation: "Idle_XMO07_Final",
+              alpha: true,
+              premultipliedAlpha: true,
+              backgroundColor: "#00000000",
+              showControls: false,
+              error: () => {
+                container.style.display = "none";
+                fallback.style.display = "flex";
+                statusEl.textContent = "模型載入失敗・已降級";
+              }
+            });
+          } catch {
+            container.style.display = "none";
+            fallback.style.display = "flex";
+            statusEl.textContent = "降級待機模式";
+          }
+        } else if (tries++ < 8) {
+          setTimeout(boot, 500);
+        } else {
+          statusEl.textContent = "Spine 腳本逾時・已降級";
+        }
+      };
+      boot();
+    }
+
+    // ================== Event Bindings ==================
+    const searchInput = document.getElementById("search-input");
+    const searchClear = document.getElementById("search-clear");
+    searchInput.addEventListener("input", () => {
+      state.search = searchInput.value.trim();
+      searchClear.style.display = state.search ? "block" : "none";
+      renderAll();
+    });
+    searchClear.addEventListener("click", () => {
+      searchInput.value = "";
+      state.search = "";
+      searchClear.style.display = "none";
+      renderAll();
+    });
+
+    document.getElementById("district-select").addEventListener("change", (e) => {
+      state.district = e.target.value;
+      renderAll();
+      const filtered = POIS.filter(p => matchesFilter(p));
+      if (filtered.length > 0 && state.district !== "ALL") {
+        map.fitBounds(L.latLngBounds(filtered.map(p => [p.lat, p.lng])), { padding: [50, 50], maxZoom: 15 });
+      }
+    });
+
+    document.querySelectorAll(".chip[data-cat]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".chip[data-cat]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.category = btn.dataset.cat;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll(".tag-chip[data-tag]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const tag = btn.dataset.tag;
+        if (state.tag === tag) {
+          state.tag = "";
+          btn.classList.remove("active");
+        } else {
+          state.tag = tag;
+          document.querySelectorAll(".tag-chip").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+        }
+        renderAll();
+      });
+    });
+
+    document.getElementById("btn-random").addEventListener("click", randomAdventure);
+
+    document.getElementById("btn-route").addEventListener("click", (e) => {
+      state.showRoute = !state.showRoute;
+      e.currentTarget.classList.toggle("active", state.showRoute);
+      if (state.showRoute) {
+        routeLayer.addTo(map);
+        routeMarkers.addTo(map);
+        map.fitBounds(routeLayer.getBounds(), { padding: [44, 44] });
+      } else {
+        map.removeLayer(routeLayer);
+        map.removeLayer(routeMarkers);
+      }
+    });
+
+    document.getElementById("btn-unexplored").addEventListener("click", (e) => {
+      state.onlyUnexplored = !state.onlyUnexplored;
+      e.currentTarget.classList.toggle("active", state.onlyUnexplored);
+      renderAll();
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      if (confirm("確定要清除所有已探索進度嗎？（共 " + exploredSet.size + " 處）")) {
+        exploredSet.clear();
+        saveJson(STORAGE_EXPLORED, []);
+        renderAll();
+      }
+    });
+
+    document.getElementById("tab-list").addEventListener("click", () => switchTab("list"));
+    document.getElementById("tab-detail").addEventListener("click", () => switchTab("detail"));
+    document.getElementById("btn-drawer-toggle").addEventListener("click", (e) => {
+      const sb = document.getElementById("sidebar");
+      sb.classList.toggle("hidden-mobile");
+      e.currentTarget.textContent = sb.classList.contains("hidden-mobile") ? "▴" : "▾";
+    });
+
+    document.getElementById("modal-close").addEventListener("click", closeModal);
+    document.getElementById("modal-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "modal-backdrop") closeModal();
+    });
+    document.getElementById("modal-prev").addEventListener("click", () => navigateModal(-1));
+    document.getElementById("modal-next").addEventListener("click", () => navigateModal(1));
+    document.getElementById("modal-toggle-explored").addEventListener("click", () => {
+      if (state.selectedId) toggleExplored(state.selectedId);
+    });
+    document.addEventListener("keydown", (e) => {
+      const open = document.getElementById("modal-backdrop").classList.contains("open");
+      if (!open) return;
+      if (e.key === "Escape") closeModal();
+      if (e.key === "ArrowLeft") navigateModal(-1);
+      if (e.key === "ArrowRight") navigateModal(1);
+    });
+
+    document.getElementById("guide-toggle").addEventListener("click", (e) => {
+      e.stopPropagation();
+      const stage = document.getElementById("guide-stage");
+      const bubble = document.getElementById("guide-bubble");
+      const collapsed = stage.classList.toggle("collapsed");
+      e.currentTarget.textContent = collapsed ? "🧭" : "−";
+      bubble.style.display = collapsed ? "none" : "block";
+    });
+
+    // ================== Boot ==================
+    initMarkers();
+    buildEraRoute();
+    renderAll();
+    tryInitSpineGuide();
+  })();
+  </script>
+</body>
+</html>
